@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..app.labels import format_value, pretty
+from ..metrics import format_value, pretty
 
 
 def _name(row: pd.Series) -> str:

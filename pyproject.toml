@@ -12,8 +12,7 @@ dependencies = [
     "duckdb>=1.1",
     "pyarrow>=16.0",
     "scikit-learn>=1.5",
-    "streamlit>=1.38",
-    "plotly>=5.24",
+    "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
@@ -21,13 +20,9 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
-# Only needed to regenerate the documentation assets: the project guide PDF
-# (scripts/build_project_guide.py) and the README screenshots
-# (scripts/capture_screenshots.py, which also needs `playwright install chromium`).
-# Neither the app nor the test suite imports these.
+# Only needed to regenerate the project guide PDF.
 docs = [
     "reportlab>=4.0",
-    "playwright>=1.45",
 ]
 
 [tool.ruff]
@@ -43,10 +38,9 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
-# Scripts and app pages must set sys.path or call st.set_page_config before
-# importing project modules, so imports legitimately follow other statements.
+# Scripts must set sys.path before importing project modules, so imports
+# legitimately follow other statements.
 "scripts/*.py" = ["E402"]
-"app.py" = ["E402"]
 "tests/*.py" = ["E402"]
 
 [tool.pytest.ini_options]

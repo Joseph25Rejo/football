@@ -1,28 +1,14 @@
-"""Readable names for the metric columns.
-
-The database column names are deliberately terse and machine-facing
-(`padj_tackles_p90`, `zone14_entries_per_100_passes`). Those are correct in the
-data layer and unreadable in a chart title, so the translation lives here — one
-place, shared by every page, rather than an ad-hoc `.replace("_", " ")` per page
-that would drift.
-
-Anything not listed falls through :func:`pretty`, which expands the suffixes the
-naming convention already guarantees.
-"""
+"""Readable metric names and value formatting for scouting reports."""
 
 from __future__ import annotations
 
-# Suffix expansions applied in order. `_p90` before `_pct` matters only for
-# readability, not correctness — no column carries both.
 _SUFFIXES = [
     ("_per_100_passes", " per 100 passes"),
     ("_p90", " per 90"),
     ("_pct", " %"),
 ]
 
-# Where the plain expansion would still be cryptic or plain wrong.
-OVERRIDES: dict[str, str] = {
-    # Player — passing and possession
+_OVERRIDES: dict[str, str] = {
     "pass_attempts_p90": "Passes attempted per 90",
     "pass_completion_pct": "Pass completion %",
     "forward_pass_share": "Forward pass share",
@@ -32,7 +18,6 @@ OVERRIDES: dict[str, str] = {
     "prog_carries_p90": "Progressive carries per 90",
     "final_third_entries_p90": "Final-third entries per 90",
     "box_entries_p90": "Box entries per 90",
-    # Player — creation and shooting
     "key_passes_p90": "Key passes per 90",
     "xg_assisted_p90": "xG assisted per 90",
     "crosses_box_p90": "Crosses into the box per 90",
@@ -42,14 +27,12 @@ OVERRIDES: dict[str, str] = {
     "box_shot_share": "Share of shots from the box",
     "npxg_per_shot": "Non-penalty xG per shot",
     "np_goals_minus_npxg": "Non-penalty goals minus xG",
-    # Player — defending
     "padj_pressures_p90": "Pressures per 90 (possession-adjusted)",
     "padj_tackles_p90": "Tackles per 90 (possession-adjusted)",
     "padj_interceptions_p90": "Interceptions per 90 (possession-adjusted)",
     "blocks_p90": "Blocks per 90",
     "recoveries_p90": "Recoveries per 90",
     "def_action_height": "Average height of defensive actions",
-    # Player — duels, touches and territory
     "dribble_success_pct": "Dribble success %",
     "aerial_involvement_p90": "Aerial duels per 90",
     "aerial_win_pct": "Aerial win %",
@@ -60,7 +43,6 @@ OVERRIDES: dict[str, str] = {
     "zone14_entries_p90": "Zone 14 entries per 90",
     "halfspace_touch_share": "Halfspace touch share",
     "wide_touch_share": "Wide touch share",
-    # Team style
     "possession_share": "Possession share",
     "pass_completion": "Pass completion",
     "passes_per_possession": "Passes per possession",
@@ -85,35 +67,29 @@ OVERRIDES: dict[str, str] = {
     "own_half_loss_share": "Share of losses in own half",
 }
 
-# Metrics where a high value is a *description*, not a distinction — being third
-# in the league for turnovers is not a credential.
-NOT_A_DISTINCTION = {"turnovers_p90", "pressured_actions_share"}
-
-# Metrics expressed as a 0-1 share or rate, so the app knows to show a percentage.
-SHARE_LIKE_SUFFIXES = ("_share", "_pct", "_completion")
+NOT_A_DISTINCTION: set[str] = {"turnovers_p90", "pressured_actions_share"}
+_SHARE_LIKE_SUFFIXES = ("_share", "_pct", "_completion")
 
 
 def pretty(column: str) -> str:
-    """A human-readable label for a metric column."""
-    if column in OVERRIDES:
-        return OVERRIDES[column]
+    """Return a readable name for a metric column."""
+    if column in _OVERRIDES:
+        return _OVERRIDES[column]
     label = column
     for suffix, replacement in _SUFFIXES:
         if label.endswith(suffix):
-            label = label[: -len(suffix)] + replacement
+            label = label[:-len(suffix)] + replacement
             break
     label = label.replace("_", " ").strip()
     return label[:1].upper() + label[1:]
 
 
 def format_value(column: str, value: float | None) -> str:
-    """Format a raw metric value the way its own units read."""
+    """Format a metric value with its own units."""
     if value is None or (isinstance(value, float) and value != value):
         return "—"
-    if column.endswith(SHARE_LIKE_SUFFIXES):
+    if column.endswith(_SHARE_LIKE_SUFFIXES):
         return f"{value * 100:.0f}%" if value <= 1.0 else f"{value:.0f}%"
-    if abs(value) < 1:
-        return f"{value:.2f}"
     if abs(value) < 10:
         return f"{value:.2f}"
     return f"{value:.1f}"

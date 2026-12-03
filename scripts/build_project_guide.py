@@ -197,7 +197,8 @@ def story() -> list:
                  "tables inside that database"],
                 ["5. Models",
                   "Similarity and the team style groups", "src/similarity/, src/clustering/"],
-                ["6. App", "The website that shows all of it", "app.py, pages/"],
+                ["6. Python access",
+                 "Reusable access to analytics and prepared data", "src/app/data.py"],
             ],
             [full * 0.14, full * 0.56, full * 0.30], code_column=2),
         para(
@@ -312,53 +313,26 @@ def story() -> list:
             "both the champions (Leicester) and two relegated sides, so the "
             "groups are not simply the league table."),
 
-        para("Phase 7 and 8 - The app, and putting it online", H3),
-        para("Eight pages, reachable from one search box."),
+        para("Phase 7 and 8 - Reusable analytics access", H3),
+        para("The presentation layer is separate from the retained Python analytics."),
         table(
-            ["File", "The page"],
-            [["app.py", "The entry point - start the app with this"],
-             ["pages/home.py", "One search box over players, clubs and fixtures"],
-             ["pages/player_search.py", "Find similar players"],
-             ["pages/player_profile.py",
-               "One player: twelve percentile rings, or a report-style table"],
-             ["pages/player_comparison.py", "Compare two players side by side"],
-             ["pages/team_profile.py",
-               "One club: its record, its style, its league-leading players"],
-             ["pages/team_style_map.py", "The map of team styles"],
-             ["pages/matches.py", "All 380 fixtures, and a full report for any one of them"],
-             ["pages/methodology.py", "How it works, and the limitations"],
-             ["src/app/search.py", "Search that accepts names as they are typed"],
-             ["src/app/data.py", "Loads data once and remembers it, so the app stays fast"],
-             ["src/app/charts.py", "The charts"]],
-            [full * 0.34, full * 0.66], code_column=0),
-        para(
-            "Charts show percentiles rather than statistical scores, because "
-            "\"84th percentile among centre-backs\" means something to a human "
-            "and \"z = +1.02\" does not."),
-        para(
-            "Search works in plain English. Apostrophes and accents are optional, "
-            "because they are stripped from both the query and the name before "
-            "matching: \"Ngolo Kante\" is an exact match for the stored "
-            "\"N'Golo Kante\", and \"spurs\" finds Tottenham Hotspur.", NOTE),
-        table(
-            ["File", "What it does"],
-            [["scripts/build_app_db.py",
-               "Makes a small 3.4 MB database holding only the finished results"],
-             ["data/sample/app.duckdb",
-               "That database - the only data file stored in the repository"],
-             [".streamlit/config.toml", "The colours and text sizes"],
-             [".github/workflows/ci.yml", "Runs the tests automatically on every change"],
-             ["scripts/capture_screenshots.py", "Regenerates the README screenshots"]],
+            ["Module or file", "What it provides"],
+            [["src/app/data.py", "Read-only DuckDB access and reusable data preparation"],
+             ["src/similarity/", "Role-aware player similarity"],
+             ["src/clustering/", "Team playing-style groups"],
+             ["src/scouting/", "Squad analysis, targets, reports and shortlist storage"],
+             ["scripts/build_app_db.py", "Builds the sample analytics database"],
+             ["data/sample/app.duckdb", "Sample database with derived marts"]],
             [full * 0.34, full * 0.66], code_column=0),
         para(
             "Because the raw data is not stored in the repository, the automatic "
-            "test run has to use that small database - which means every test run "
-            "is also a test of exactly what gets deployed.", NOTE),
+            "test run also checks that the committed sample database can be read.",
+            NOTE),
 
         para("3. How we know it works", H2),
         para(
-            "There are 168 automatic tests. They run in about a minute and check "
-            "the things that are easy to get quietly wrong."),
+            "The automated test suite checks the things that are easy to get "
+            "quietly wrong."),
         table(
             ["Test file", "What it protects"],
             [["tests/test_ingestion.py", "The download addresses are correct"],
@@ -372,9 +346,8 @@ def story() -> list:
              ["tests/test_similarity.py", "The similarity maths behaves sensibly"],
              ["tests/test_team_match.py", "Team measurements, including the set-piece fix"],
              ["tests/test_clustering.py", "Grouping finds groups that really are there"],
-             ["tests/test_search.py", "Names typed without accents still find the player"],
-             ["tests/test_insights.py", "The league table, and the top-three rule"],
-             ["tests/test_app_smoke.py", "Every page of the app loads without crashing"]],
+             ["tests/test_club_report.py", "Scouting reports retain their expected sections"],
+             ["tests/test_app_data.py", "The sample database and data helpers are usable"]],
             [full * 0.30, full * 0.70], code_column=0),
         para("The pattern worth noticing", H3),
         para(
@@ -403,7 +376,6 @@ def story() -> list:
               ".venv\\Scripts\\python scripts\\build_team_features.py"],
              ["5. Group the teams by style",
               ".venv\\Scripts\\python scripts\\build_team_clusters.py"],
-             ["Start the app", ".venv\\Scripts\\streamlit run app.py"],
              ["Ask a similarity question",
               '.venv\\Scripts\\python scripts\\find_similar.py "Kante"'],
              ["Run all the tests", ".venv\\Scripts\\python -m pytest -q"]],

@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from src.app.labels import format_value
+from src.metrics import format_value, pretty
 from src.scouting.diagnosis import default_gap_role
 from src.scouting.report import club_report_markdown
 
@@ -22,7 +22,8 @@ def test_default_gap_role_prefers_weak_then_thin():
     assert default_gap_role(s) == "CM"
 
 
-def test_completion_metrics_read_as_percentages():
+def test_metric_names_and_shares_remain_readable_in_scouting_reports():
+    assert pretty("npxg_p90") == "Non-penalty xG per 90"
     assert format_value("pressured_pass_completion", 0.72) == "72%"
     assert format_value("pass_completion", 0.8) == "80%"
 

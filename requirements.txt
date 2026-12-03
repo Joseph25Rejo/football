@@ -1,15 +1,6 @@
-# Runtime dependencies for the deployed Streamlit app.
-#
-# Streamlit Community Cloud installs from this file, not from pyproject.toml.
-# It deliberately lists only what the app itself imports — the ingestion
-# dependencies (requests, statsbombpy) are not needed to serve the app, because
-# the app reads the pre-built database in data/sample/app.duckdb.
-#
-# For local development install the full project instead:
-#     .venv\Scripts\python -m pip install -e ".[dev]"
-
-streamlit>=1.38,<2
-plotly>=5.24,<8
+# Runtime dependencies for analytics, data access, and ingestion scripts.
+statsbombpy>=1.14
+requests>=2.31
 duckdb>=1.1,<2
 pandas>=2.2,<4
 numpy>=1.26,<3

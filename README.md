@@ -23,17 +23,14 @@ shot, tackle and pressure, each with pitch coordinates.
 | **Team Playing-Style Classification** | Which teams play alike, grouped into data-driven style clusters with evidence-based labels |
 | **Club Scouting** | What a squad is made of, where it is strong or thin, which statistics it is weak at, and which outside players could help, with shortlists and notes |
 
-It works. Searching for **N'Golo Kanté** returns Idrissa Gueye (0.80), Jack Cork and
+The similarity engine finds **N'Golo Kanté** comparable to Idrissa Gueye (0.80), Jack Cork and
 Mousa Dembélé — the other ball-winning midfielders. Searching for **Mesut Özil**
 returns Kevin De Bruyne (0.85), David Silva and Dimitri Payet. The team clusters
 describe Leicester's title season as direct, wide and shot-efficient with minimal
 possession, having been told nothing about them.
 
-Around those two modules the app is a browsable reference for the season: a
-profile for every qualified player, a page per club with its record and its
-league-leading players, and a report for each of the 380 matches. One search box
-reaches all of it, and it takes names as they are typed — `Ngolo Kante` finds
-N'Golo Kanté, `ozil` finds Mesut Özil, `spurs` finds Tottenham Hotspur.
+The reusable Python modules provide player and team analysis, match and lineup
+data access, and scouting workflows without a presentation-layer dependency.
 
 ## Architecture
 
@@ -51,19 +48,17 @@ flowchart LR
         RAW --> STG --> CUR --> FEAT --> MODEL
     end
 
-    MODEL --> APP["**Streamlit app**<br/>8 pages"]
-
     QC{{"Quality gate<br/>15 hard checks"}} -.blocks.-> CUR
     CFG[/"feature_config.yml<br/>all analytical settings"/] -.reads.-> FEAT
     CFG -.reads.-> MODEL
 ```
 
-Each layer only reads from the one above and never edits it, so every number in the
-app can be traced back to the event it came from. The build **fails** if any hard
+Each layer only reads from the one above and never edits it, so every analytical
+result can be traced back to the event it came from. The build **fails** if any hard
 quality check breaks, so the marts can never be built from data that violates them.
 
-**Stack:** Python 3.12 · pandas · DuckDB + Parquet · scikit-learn · Plotly ·
-Streamlit · pytest + Ruff + GitHub Actions.
+**Stack:** Python 3.12 · pandas · NumPy · DuckDB + Parquet · scikit-learn ·
+pytest + Ruff + GitHub Actions.
 
 ## Quick start
 
@@ -91,10 +86,7 @@ py -3.12 -m venv .venv
 # 7. Query the similarity engine.
 .venv\Scripts\python scripts\find_similar.py "Kante" --top 5
 
-# 8. Launch the app (opens at http://localhost:8501).
-.venv\Scripts\streamlit run app.py
-
-# 9. Run the tests and the similarity validation.
+# 8. Run the tests and the similarity validation.
 .venv\Scripts\python -m pytest -q
 .venv\Scripts\python scripts\validate_similarity.py
 ```
@@ -107,7 +99,7 @@ On macOS or Linux use `.venv/bin/python` instead of `.venv\Scripts\python`.
 |---|---|---|
 | Raw | `data/raw/` (gitignored) | Unchanged StatsBomb JSON + `manifest.json` |
 | Staging | `data/staging/` (gitignored) | Canonical Parquet: `dim_matches`, `dim_players`, `fact_lineups`, `fact_events` |
-| Curated | `data/curated.duckdb` (gitignored) | Canonical tables **and** feature marts in DuckDB, queried by the app |
+| Curated | `data/curated.duckdb` (gitignored) | Canonical tables **and** feature marts in DuckDB |
 
 **Feature marts** (built on the curated layer):
 
@@ -128,92 +120,13 @@ The dataset is defined once in [artifacts/feature_config.yml](artifacts/feature_
 
 This project uses **StatsBomb Open Data**. See [DATA_SOURCES.md](DATA_SOURCES.md) for attribution and licensing details. Raw data is not redistributed in this repository.
 
-## The app
+## Reusable Python functionality
 
-```bash
-.venv\Scripts\streamlit run app.py
-```
-
-### Home
-
-One search box over players, clubs and fixtures. Queries are matched on an
-accent- and punctuation-stripped form of the name, then *ranked* rather than
-merely filtered, so a surname, an informal club name or a typo all still land on
-the right page.
-
-![Home](docs/screenshots/01-home.png)
-
-### Player profile
-
-Twelve percentile rings — the features weighted most heavily for that player's
-role, so the profile shows what the similarity model actually looks at rather
-than a separate set of metrics chosen to flatter. Every percentile is **within
-the role group**; the full feature table sits underneath.
-
-A toggle swaps the rings for the shape a scouting report uses: the same twelve
-numbers as a table, coloured by where in the distribution they sit, with a radar
-beside it. The club page carries the same toggle for its style fingerprint.
-
-![Player profile](docs/screenshots/02-player-profile.png)
-
-### Find similar players
-
-Pick a reference player, filter candidates by minutes, and get a ranked list — each
-row carrying its similarity score, the share of features actually available for that
-player, and the dimensions the two players are most and least alike on.
-
-![Player search](docs/screenshots/03-player-search.png)
-
-### Compare two players
-
-![Player comparison](docs/screenshots/04-player-comparison.png)
-
-### Club profile
-
-Two halves that answer different questions. The record — final position, home and
-away splits, biggest win, heaviest defeat — comes from results and needs no model.
-The style fingerprint, nearest neighbours and match-to-match variability come from
-the 28-feature marts and say nothing about quality. A **special players** table
-lists everyone at the club who finished in the league's top three for a metric,
-ranked across all 344 qualified players rather than within their role.
-
-![Club profile](docs/screenshots/05-club-profile.png)
-
-### Style map
-
-The two strongest style dimensions found in the data, coloured by cluster. The axes
-were not chosen in advance: PC1 turned out to separate control from directness, PC2
-advanced territory from deep play. Leicester's title-winning season sits well outside
-everyone else.
-
-![Team style map](docs/screenshots/06-team-style-map.png)
-
-### Matches
-
-All 380 fixtures, and a report for each: the result, both sides' 28 style features
-mirrored against one another, and every named player's match totals.
-
-![Match report](docs/screenshots/07-match-report.png)
-
-The core pages (plus the scouting pages below): **Home**, **Matches**, **Find similar players**, **Player
-profile**, **Compare two players**, **Club profile**, **Style map**, and
-**Methodology & data quality** (metric definitions, validation results, pipeline
-checks and limitations).
-
-Screenshots are generated by `scripts/capture_screenshots.py` rather than taken by
-hand, so they stay current when the UI changes. Colours and the type scale come
-from `.streamlit/config.toml`, not from CSS injected at runtime.
-
-### Scouting
-
-Under **Scouting** in the navigation: **Club scouting** (squad, strong and thin
-positions, weak statistics, and a target list for each gap, with a Markdown report
-download), **Scout players** (filter by role, minutes and percentile floors, rank by a
-named profile) and **Shortlist & notes** (your own lists, statuses and notes, saved
-locally in `data/scouting.duckdb`). Everything is descriptive: ratings are
-within-role percentiles, and a low-possession side rates low in a role while winning
-matches, so read *Weak* as *thin on these statistics*. See Module C in
-[METHODOLOGY.md](METHODOLOGY.md).
+`src/app/data.py` provides read-only DuckDB connections, table loaders, player
+selection data, role matrices and team style spaces. The similarity, clustering,
+feature engineering and scouting modules remain independently usable from Python.
+No web framework or chart-rendering dependency is part of this cleanup; the
+analytics can be exposed through a future API without changing their calculations.
 
 ## Methodology and model documentation
 

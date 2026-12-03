@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..app.labels import NOT_A_DISTINCTION
+from ..metrics import NOT_A_DISTINCTION
 from .profiles import profiles_for_role, score_profile
 
 

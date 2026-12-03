@@ -1,13 +1,4 @@
-"""Cached data access for the Streamlit app.
-
-Streamlit re-runs the whole script on every interaction, so everything that
-touches disk or does real work is cached:
-
-    @st.cache_resource  the DuckDB connection and the fitted style space
-    @st.cache_data      dataframes loaded from the marts
-
-Without this, moving a slider would re-open the database and re-fit PCA.
-"""
+"""Read-only DuckDB access and reusable football data preparation helpers."""
 
 from __future__ import annotations
 
@@ -17,13 +8,10 @@ from pathlib import Path
 
 import duckdb
 import pandas as pd
-import streamlit as st
 
 from ..clustering.style_model import StyleSpace, build_style_space
-from ..config import DATA_DIR, PROJECT_ROOT, load_config
-from ..features.player_season import METRIC_COLUMNS
+from ..config import DATA_DIR, load_config
 from ..similarity.feature_matrix import RoleMatrix, build_role_matrix
-from . import insights
 
 # The full curated database is built locally and gitignored (~277 MB, mostly raw
 # events). The committed app database holds only the marts the app reads, so a
@@ -48,47 +36,47 @@ DB_PATH = _resolve_db_path()
 MANIFEST_PATH = DATA_DIR / "raw" / "manifest.json"
 
 
-@st.cache_resource
 def connection() -> duckdb.DuckDBPyConnection:
-    """One read-only DuckDB connection shared across reruns."""
+    """Open a read-only connection; the caller is responsible for closing it."""
     return duckdb.connect(str(DB_PATH), read_only=True)
 
 
-@st.cache_resource
 def config() -> dict:
     return load_config()
 
 
 def _table(name: str) -> pd.DataFrame:
-    return connection().execute(f"SELECT * FROM {name}").df()
+    con = connection()
+    try:
+        return con.execute(f"SELECT * FROM {name}").df()
+    finally:
+        con.close()
 
 
-@st.cache_data
 def tables() -> set[str]:
-    return {row[0] for row in connection().execute("SHOW TABLES").fetchall()}
+    con = connection()
+    try:
+        return {row[0] for row in con.execute("SHOW TABLES").fetchall()}
+    finally:
+        con.close()
 
 
-@st.cache_data
 def player_season() -> pd.DataFrame:
     return _table("mart_player_season")
 
 
-@st.cache_data
 def team_season() -> pd.DataFrame:
     return _table("mart_team_season")
 
 
-@st.cache_data
 def team_match() -> pd.DataFrame:
     return _table("mart_team_match")
 
 
-@st.cache_data
 def team_style() -> pd.DataFrame:
     return _table("model_team_style")
 
 
-@st.cache_data
 def matches() -> pd.DataFrame:
     """Fixtures, newest first, with the trailing whitespace StatsBomb ships."""
     frame = _table("dim_matches")
@@ -98,17 +86,14 @@ def matches() -> pd.DataFrame:
     return frame.sort_values(["match_week", "match_date"]).reset_index(drop=True)
 
 
-@st.cache_data
 def player_match() -> pd.DataFrame:
     return _table("mart_player_match")
 
 
-@st.cache_data
 def lineups() -> pd.DataFrame:
     return _table("fact_lineups")
 
 
-@st.cache_data
 def team_names() -> pd.DataFrame:
     """team_id -> team, the join the player marts need to name a club."""
     return team_season()[["team_id", "team"]]
@@ -128,16 +113,20 @@ def _event_count(con: duckdb.DuckDBPyConnection) -> int:
     return 0
 
 
-@st.cache_data
 def dataset_summary() -> dict:
-    """Coverage figures and the raw-layer download timestamp for the home page."""
+    """Coverage figures and the raw-layer download timestamp."""
     con = connection()
-    counts = {
-        "matches": con.execute("SELECT count(*) FROM dim_matches").fetchone()[0],
-        "events": _event_count(con),
-        "players_qualified": con.execute("SELECT count(*) FROM mart_player_season").fetchone()[0],
-        "teams": con.execute("SELECT count(*) FROM mart_team_season").fetchone()[0],
-    }
+    try:
+        counts = {
+            "matches": con.execute("SELECT count(*) FROM dim_matches").fetchone()[0],
+            "events": _event_count(con),
+            "players_qualified": con.execute(
+                "SELECT count(*) FROM mart_player_season"
+            ).fetchone()[0],
+            "teams": con.execute("SELECT count(*) FROM mart_team_season").fetchone()[0],
+        }
+    finally:
+        con.close()
     downloaded_at = None
     if MANIFEST_PATH.exists():
         downloaded_at = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")).get("downloaded_at")
@@ -145,7 +134,6 @@ def dataset_summary() -> dict:
     return counts
 
 
-@st.cache_resource
 def role_matrix(role: str) -> RoleMatrix:
     """The standardized feature matrix for one role group."""
     cfg = config()
@@ -155,7 +143,6 @@ def role_matrix(role: str) -> RoleMatrix:
     )
 
 
-@st.cache_resource
 def style_space() -> StyleSpace:
     """The fitted PCA style space for teams."""
     cfg = config()["clustering"]
@@ -170,19 +157,16 @@ def display_name(row: pd.Series) -> str:
     return row["player_name"]
 
 
-@st.cache_data
 def players() -> pd.DataFrame:
     """Every qualified player with their club and a readable display name.
 
-    This is the frame the search box and every player picker read, so the club
-    join and the nickname fallback happen once here instead of on each page.
+    The club join and nickname fallback are prepared here for downstream callers.
     """
     frame = player_season().merge(team_names(), on="team_id", how="left")
     frame["display_name"] = frame.apply(display_name, axis=1)
     return frame
 
 
-@st.cache_data
 def player_options() -> pd.DataFrame:
     """Selectable players with a readable label, sorted by name."""
     options = players()[
@@ -193,35 +177,3 @@ def player_options() -> pd.DataFrame:
         lambda r: f"{r['display_name']}  ·  {r['role']}  ·  {r['minutes']:.0f} min", axis=1
     )
     return options.sort_values("label").reset_index(drop=True)
-
-
-@st.cache_data
-def league_table() -> pd.DataFrame:
-    return insights.league_table(matches())
-
-
-@st.cache_data
-def club_record(team: str) -> dict:
-    return insights.club_record(matches(), team)
-
-
-@st.cache_data
-def special_player_entries() -> pd.DataFrame:
-    """Every league top-3 finish, with the player's club attached.
-
-    Computed once for all twenty clubs rather than per club page: the ranking is
-    league-wide, so filtering afterwards is both cheaper and less error-prone
-    than re-ranking inside each club's subset.
-    """
-    entries = insights.special_players(player_season(), METRIC_COLUMNS)
-    if entries.empty:
-        return entries
-    return entries.merge(team_names(), on="team_id", how="left")
-
-
-def read_markdown(filename: str) -> str:
-    """Load a documentation file from the repository root or docs/."""
-    for candidate in (PROJECT_ROOT / filename, PROJECT_ROOT / "docs" / filename):
-        if candidate.exists():
-            return candidate.read_text(encoding="utf-8")
-    return f"_{filename} not found._"
