@@ -125,8 +125,59 @@ This project uses **StatsBomb Open Data**. See [DATA_SOURCES.md](DATA_SOURCES.md
 `src/app/data.py` provides read-only DuckDB connections, table loaders, player
 selection data, role matrices and team style spaces. The similarity, clustering,
 feature engineering and scouting modules remain independently usable from Python.
-No web framework or chart-rendering dependency is part of this cleanup; the
-analytics can be exposed through a future API without changing their calculations.
+
+## REST API
+
+The FastAPI application exposes the existing read-only analytics through `/api/v1`.
+Install the project and its development dependencies as shown above, then start
+the server from `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload
+```
+
+By default the API uses `data/curated.duckdb`, falling back to
+`data/sample/app.duckdb`. Set `FIP_DB_PATH` to an absolute database path or a path
+relative to `backend/` to select another database. For example:
+
+```powershell
+$env:FIP_DB_PATH = "data\sample\app.duckdb"
+$env:FIP_CORS_ORIGINS = "http://localhost:5173"
+```
+
+The CORS origin defaults to `http://localhost:5173`; `FIP_CORS_ORIGINS` accepts a
+comma-separated list. Swagger UI is available at
+[`http://127.0.0.1:8000/docs`](http://127.0.0.1:8000/docs), and OpenAPI JSON at
+[`http://127.0.0.1:8000/openapi.json`](http://127.0.0.1:8000/openapi.json).
+
+| Route | Purpose |
+|---|---|
+| `GET /api/v1/health` and `/api/v1/health/ready` | Liveness and required-table readiness |
+| `GET /api/v1/overview` | Dataset counts |
+| `GET /api/v1/players` and `/players/{id}` | Search, filter, paginate and retrieve player season data |
+| `GET /api/v1/players/{id}/matches` and `/players/compare` | Match statistics and player comparisons |
+| `GET /api/v1/teams`, `/teams/{id}`, `/teams/styles` | Team season metrics and style classification |
+| `GET /api/v1/teams/{id}/matches` and `/teams/compare` | Team match history and comparisons |
+| `GET /api/v1/matches` and `/matches/{id}` | Match metadata, filters and details |
+| `GET /api/v1/matches/{id}/lineups` | Match lineup records |
+| `GET /api/v1/scouting/similar/{player_id}` | Existing role-aware similarity engine |
+| `POST /api/v1/scouting/compare` | Compare selected player-season records |
+| `GET /api/v1/scouting/team-styles` | Existing persisted team style classifications |
+| `GET /api/v1/scouting/teams/{id}/report` | Existing club diagnosis rendered as Markdown |
+| `GET /api/v1/scouting/teams/{id}/targets/...` | Existing role and team-weakness candidate rankings |
+
+Database connections are opened read-only per request and closed immediately.
+Routes call the existing feature and scouting modules; they do not recalculate
+the underlying metrics. Errors use a consistent JSON envelope and omit database
+paths, SQL, and stack traces. Individual-player narrative reports are not exposed:
+the existing Markdown report generator is for club diagnosis, while player season
+metrics, percentiles, similarity and comparisons are available through the
+player/scouting endpoints.
+
+The API is organized into `api/routers/` for HTTP contracts, `api/services/` for
+query orchestration and analytics reuse, and `api/schemas/` for shared response
+types. The analytical implementations remain in `src/`; the API does not replace
+the feature pipeline or persist analytical data.
 
 ## Methodology and model documentation
 
