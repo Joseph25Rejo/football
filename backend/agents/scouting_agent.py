@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agents.gemini_service import GeminiService
+from agents.gemini_service import LLMService
 from agents.models import (
     CandidateEvidence,
     ClubContext,
@@ -13,8 +13,8 @@ from tools.scouting_tools import role_candidates, similar_players, weakness_cand
 
 
 class ScoutingAgent:
-    def __init__(self, gemini: GeminiService) -> None:
-        self.gemini = gemini
+    def __init__(self, llm: LLMService) -> None:
+        self.llm = llm
 
     def run(
         self,
@@ -149,7 +149,7 @@ class ScoutingAgent:
             f"Recruitment requirements:\n{requirements.model_dump_json(indent=2)}\n"
         )
         try:
-            refined = self.gemini.generate_structured(
+            refined = self.llm.generate_structured(
                 system_instruction=SYSTEM,
                 prompt=prompt,
                 response_type=ScoutingShortlist,

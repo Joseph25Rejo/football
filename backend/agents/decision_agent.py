@@ -1,11 +1,13 @@
-from agents.gemini_service import GeminiService
+import json
+
+from agents.gemini_service import LLMService
 from agents.models import ClubContext, DecisionReport, RecruitmentRequirements, ScoutingShortlist
 from agents.prompts.decision import SYSTEM
 
 
 class DecisionAgent:
-    def __init__(self, gemini: GeminiService) -> None:
-        self.gemini = gemini
+    def __init__(self, llm: LLMService) -> None:
+        self.llm = llm
 
     def run(
         self,
@@ -34,19 +36,38 @@ class DecisionAgent:
                 ),
             )
 
+        club_context_prompt = club_context.model_dump(mode="json")
+        weakest_fields = (
+            "player_id",
+            "player_name",
+            "role",
+            "primary_position",
+            "minutes",
+            "rating",
+        )
+        for role_strength in club_context_prompt["role_strengths"]:
+            weakest = role_strength.get("weakest")
+            if isinstance(weakest, dict):
+                role_strength["weakest"] = {
+                    field: weakest[field]
+                    for field in weakest_fields
+                    if field in weakest
+                }
+
         prompt = (
             "Create an evidence-based recruitment report.\n"
             "Only use candidate IDs and names present in the supplied shortlist.\n"
             "Do not change or calculate numerical scores.\n"
             f"Recruitment brief:\n{brief}\n\n"
             f"Recruitment requirements:\n{requirements.model_dump_json(indent=2)}\n\n"
-            f"Club context:\n{club_context.model_dump_json(indent=2)}\n\n"
+            f"Club context:\n{json.dumps(club_context_prompt, indent=2, ensure_ascii=False)}\n\n"
             f"Candidate evidence:\n{shortlist.model_dump_json(indent=2)}\n"
         )
-        report = self.gemini.generate_structured(
+        report = self.llm.generate_structured(
             system_instruction=SYSTEM,
             prompt=prompt,
             response_type=DecisionReport,
+            request_name="decision_agent",
         )
 
         report.ranked_recommendations = [

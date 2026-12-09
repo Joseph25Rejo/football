@@ -8,5 +8,5 @@ scikit-learn
 statsbombpy
 fastapi
 uvicorn[standard]
-google-genai
+groq
 python-dotenv

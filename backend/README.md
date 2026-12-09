@@ -181,7 +181,7 @@ the feature pipeline or persist analytical data.
 
 ## Three-agent recruitment workflow
 
-The backend can optionally run three Gemini-powered stages on top of the existing
+The backend can optionally run three LLM-powered stages on top of the existing
 deterministic analytics:
 
 1. **Recruitment Agent** converts a natural-language brief into a Pydantic
@@ -204,33 +204,47 @@ Recruitment brief
   -> Ranked scouting report
 ```
 
-Numerical scores are never calculated by Gemini. The Recruitment Agent may infer
+Numerical scores are never calculated by the LLM. The Recruitment Agent may infer
 missing context, but it must mark assumptions and unavailable values explicitly.
 The Scouting Agent uses `role_targets`, `weakness_targets`, `find_similar`, player
 profiles and team diagnosis from `src/` and `api/services/`. It cannot fabricate
 IDs or numerical values. The Decision Agent can only rank candidates present in
 the deterministic shortlist.
 
-### Gemini setup
+### LLM provider setup
 
 Create `backend/.env`:
 
 ```dotenv
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.8-flash
+RECRUITMENT_AGENT_PROVIDER=groq
+SCOUTING_AGENT_PROVIDER=groq
+DECISION_AGENT_PROVIDER=gemini
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+GEMINI_API_KEY=your_gemini_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 FIP_DB_PATH=data/sample/app.duckdb
 FIP_CORS_ORIGINS=http://localhost:5173
 ```
 
-Only `GEMINI_API_KEY` is secret. `.env.example` documents the variables. The API
-key is read only by the backend and is never serialized into API responses or
-sent to the frontend. `GEMINI_MODEL` is optional and defaults to
-`gemini-3.8-flash`.
+Recruitment and Scouting default to Groq; Decision defaults to Gemini. Set any
+agent's provider variable to `groq` or `gemini` to override its default.
+`GROQ_MODEL` defaults to `openai/gpt-oss-120b`; `GEMINI_MODEL` defaults to
+`gemini-3.8-flash` (the example config explicitly selects
+`gemini-3.5-flash-lite`). The API keys are read only by the backend and are never
+serialized into API responses or sent to the frontend. `.env.example` documents
+the provider and model settings.
 
-Install dependencies and start the API:
+The default allocation uses Gemini for the Decision Agent, so install its
+optional SDK dependency:
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe -m pip install -e "backend[gemini]"
+```
+
+Then start the API:
+
+```powershell
 .venv\Scripts\python.exe -m uvicorn api.main:app --reload
 ```
 

@@ -1,11 +1,11 @@
-from agents.gemini_service import GeminiService
+from agents.gemini_service import LLMService
 from agents.models import RecruitmentRequirements
 from agents.prompts.recruitment import SYSTEM
 
 
 class RecruitmentAgent:
-    def __init__(self, gemini: GeminiService) -> None:
-        self.gemini = gemini
+    def __init__(self, llm: LLMService) -> None:
+        self.llm = llm
 
     def run(self, brief: str) -> RecruitmentRequirements:
         prompt = (
@@ -13,7 +13,7 @@ class RecruitmentAgent:
             f"Brief:\n{brief}\n\n"
             "Return JSON matching the requested Pydantic schema."
         )
-        return self.gemini.generate_structured(
+        return self.llm.generate_structured(
             system_instruction=SYSTEM,
             prompt=prompt,
             response_type=RecruitmentRequirements,

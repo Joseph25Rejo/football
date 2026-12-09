@@ -15,11 +15,14 @@ dependencies = [
     "numpy>=1.26",
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
-    "google-genai>=1.0",
+    "groq>=0.11",
     "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]
+gemini = [
+    "google-genai>=1.0",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",

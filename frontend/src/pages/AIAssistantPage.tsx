@@ -1,30 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowUp,
   Bot,
   ChevronRight,
-  Eraser,
+  History,
   LoaderCircle,
+  Plus,
   Search,
   Shield,
   Sparkles,
+  Trash2,
   UserRound,
 } from 'lucide-react'
 import { getApiErrorMessage } from '../api/client'
 import { roleLabel } from '../api/format'
 import { scoutWithAgents } from '../api/scouting'
 import { getTeams } from '../api/teams'
-import type { AgentCandidate, CandidateRecommendation, ScoutResponse } from '../api/types'
+import type { AgentCandidate, CandidateRecommendation } from '../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { useApiResource } from '../hooks/useApiResource'
+import {
+  createHistoryId,
+  loadConversationHistory,
+  saveConversationHistory,
+  type ConversationHistory,
+  type SavedChatMessage,
+} from '../storage/aiConversations'
 
-interface ChatMessage {
-  id: number
-  role: 'user' | 'assistant'
+type ChatMessage = SavedChatMessage | {
+  id: string
+  role: 'assistant'
   text: string
-  response?: ScoutResponse
-  error?: string
+  error: string
 }
 
 const suggestedPrompts = [
@@ -36,44 +44,103 @@ const suggestedPrompts = [
 
 export function AIAssistantPage() {
   const teams = useApiResource('ai-team-options', () => getTeams({ limit: 100 }))
-  const [teamId, setTeamId] = useState('')
+  const [history, setHistory] = useState<ConversationHistory>(() => loadConversationHistory())
+  const [newTeamId, setNewTeamId] = useState('')
   const [brief, setBrief] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [transientMessages, setTransientMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
+  const [historySaved, setHistorySaved] = useState(true)
+
+  const activeConversation = history.conversations.find(
+    (conversation) => conversation.id === history.activeConversationId,
+  ) ?? null
+  const teamId = activeConversation ? String(activeConversation.teamId) : newTeamId
+  const messages: ChatMessage[] = [
+    ...(activeConversation?.messages ?? []),
+    ...transientMessages,
+  ]
+
+  useEffect(() => {
+    setHistorySaved(saveConversationHistory(history))
+  }, [history])
 
   const submitBrief = async (prompt = brief) => {
     const text = prompt.trim()
     if (!teamId || !text || loading) return
 
-    const nextId = Date.now()
-    setMessages((current) => [
-      ...current,
-      { id: nextId, role: 'user', text },
-    ])
+    const now = new Date().toISOString()
+    const conversationId = activeConversation?.id ?? createHistoryId()
+    const conversationTeamId = activeConversation?.teamId ?? Number(teamId)
+    const conversationTeamName = activeConversation?.teamName ?? teamName ?? `Team ${teamId}`
+    const createdAt = activeConversation?.createdAt ?? now
+    const userMessage: SavedChatMessage = {
+      id: createHistoryId(),
+      role: 'user',
+      text,
+    }
+
+    setHistory((current) => {
+      const existing = current.conversations.find(
+        (conversation) => conversation.id === conversationId,
+      )
+      const conversation = existing
+        ? {
+          ...existing,
+          updatedAt: now,
+          messages: [...existing.messages, userMessage],
+        }
+        : {
+          id: conversationId,
+          teamId: conversationTeamId,
+          teamName: conversationTeamName,
+          createdAt,
+          updatedAt: now,
+          messages: [userMessage],
+        }
+
+      return {
+        activeConversationId: conversationId,
+        conversations: existing
+          ? current.conversations.map((item) => item.id === conversationId ? conversation : item)
+          : [conversation, ...current.conversations],
+      }
+    })
+    setTransientMessages([])
     setBrief('')
     setLoading(true)
 
     try {
       const response = await scoutWithAgents({
-        team_id: Number(teamId),
+        team_id: conversationTeamId,
         brief: text,
         candidate_limit: 8,
         min_minutes: 900,
       })
-      setMessages((current) => [
+      const assistantMessage: SavedChatMessage = {
+        id: createHistoryId(),
+        role: 'assistant',
+        text: response.decision_report.final_conclusion,
+        response,
+      }
+      const updatedAt = new Date().toISOString()
+      setHistory((current) => ({
         ...current,
-        {
-          id: nextId + 1,
-          role: 'assistant',
-          text: response.decision_report.final_conclusion,
-          response,
-        },
-      ])
+        conversations: current.conversations.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+              ...conversation,
+              teamName: response.club_context.team,
+              updatedAt,
+              messages: [...conversation.messages, assistantMessage],
+            }
+            : conversation,
+        ),
+      }))
     } catch (error) {
-      setMessages((current) => [
+      setTransientMessages((current) => [
         ...current,
         {
-          id: nextId + 1,
+          id: createHistoryId(),
           role: 'assistant',
           text: 'The scouting request could not be completed.',
           error: getApiErrorMessage(error),
@@ -84,9 +151,55 @@ export function AIAssistantPage() {
     }
   }
 
-  const teamName = teams.status === 'success'
+  const selectedTeamName = teams.status === 'success'
     ? teams.data.items.find((team) => String(team.team_id) === teamId)?.team
     : undefined
+  const teamName = activeConversation?.teamName ?? selectedTeamName
+  const pastConversations = [...history.conversations].sort(
+    (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
+  )
+
+  const startNewConversation = () => {
+    setNewTeamId(teamId)
+    setHistory((current) => ({ ...current, activeConversationId: null }))
+    setTransientMessages([])
+    setBrief('')
+  }
+
+  const selectConversation = (conversationId: string) => {
+    setHistory((current) => ({ ...current, activeConversationId: conversationId }))
+    setTransientMessages([])
+    setBrief('')
+  }
+
+  const deleteConversation = (conversationId: string) => {
+    const deleted = history.conversations.find(
+      (conversation) => conversation.id === conversationId,
+    )
+    if (!deleted) return
+
+    if (history.activeConversationId === conversationId) {
+      setNewTeamId(String(deleted.teamId))
+      setTransientMessages([])
+      setBrief('')
+    }
+    setHistory((current) => ({
+      activeConversationId: current.activeConversationId === conversationId
+        ? null
+        : current.activeConversationId,
+      conversations: current.conversations.filter(
+        (conversation) => conversation.id !== conversationId,
+      ),
+    }))
+  }
+
+  const clearHistory = () => {
+    if (!window.confirm('Delete all saved scouting conversations from this browser?')) return
+    setHistory({ activeConversationId: null, conversations: [] })
+    setNewTeamId('')
+    setTransientMessages([])
+    setBrief('')
+  }
 
   return (
     <div className="ai-workspace">
@@ -95,7 +208,18 @@ export function AIAssistantPage() {
           <Shield size={15} aria-hidden="true" />
           <label>
             <span>Club context</span>
-            <select value={teamId} onChange={(event) => setTeamId(event.target.value)}>
+            <select
+              value={teamId}
+              disabled={loading}
+              onChange={(event) => {
+                if (activeConversation) {
+                  setHistory((current) => ({ ...current, activeConversationId: null }))
+                  setTransientMessages([])
+                  setBrief('')
+                }
+                setNewTeamId(event.target.value)
+              }}
+            >
               <option value="">Select a club</option>
               {teams.status === 'success' && teams.data.items.map((team) => (
                 <option key={team.team_id} value={team.team_id}>{team.team}</option>
@@ -107,15 +231,74 @@ export function AIAssistantPage() {
           <span className="status-dot" aria-hidden="true" />
           Premier League · 2015/16 · Historical
         </div>
-        {messages.length > 0 && (
-          <button
-            type="button"
-            className="icon-button ai-clear-button"
-            aria-label="Clear conversation"
-            onClick={() => setMessages([])}
-          >
-            <Eraser size={16} aria-hidden="true" />
-          </button>
+      </section>
+
+      <section className="ai-history" aria-labelledby="ai-history-title">
+        <div className="ai-history-heading">
+          <div className="ai-history-title">
+            <History size={16} aria-hidden="true" />
+            <div>
+              <h2 id="ai-history-title">Past history</h2>
+              <p>{pastConversations.length} saved {pastConversations.length === 1 ? 'conversation' : 'conversations'}</p>
+            </div>
+          </div>
+          <div className="ai-history-actions">
+            <button
+              type="button"
+              className="ai-history-action"
+              disabled={loading}
+              onClick={startNewConversation}
+            >
+              <Plus size={14} aria-hidden="true" />
+              New conversation
+            </button>
+            <button
+              type="button"
+              className="ai-history-action ai-history-clear"
+              disabled={loading || pastConversations.length === 0}
+              onClick={clearHistory}
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              Clear history
+            </button>
+          </div>
+        </div>
+        {pastConversations.length > 0 ? (
+          <ul className="ai-history-list">
+            {pastConversations.map((conversation) => (
+              <li
+                className={conversation.id === history.activeConversationId ? 'active' : ''}
+                key={conversation.id}
+              >
+                <button
+                  type="button"
+                  className="ai-history-open"
+                  aria-pressed={conversation.id === history.activeConversationId}
+                  disabled={loading}
+                  onClick={() => selectConversation(conversation.id)}
+                >
+                  <strong>{conversationTitle(conversation)}</strong>
+                  <span>{conversation.teamName} · {formatConversationDate(conversation.updatedAt)}</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-button ai-history-delete"
+                  aria-label={`Delete ${conversationTitle(conversation)}`}
+                  disabled={loading}
+                  onClick={() => deleteConversation(conversation.id)}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="ai-history-empty">Your saved scouting conversations will appear here.</p>
+        )}
+        {!historySaved && (
+          <p className="ai-history-notice" role="status">
+            Conversation history could not be saved in this browser.
+          </p>
         )}
       </section>
 
@@ -211,7 +394,7 @@ function ChatMessageView({ message }: { message: ChatMessage }) {
     )
   }
 
-  if (message.error) {
+  if ('error' in message) {
     return (
       <div className="chat-message assistant-message">
         <div className="chat-avatar"><Bot size={16} aria-hidden="true" /></div>
@@ -221,10 +404,6 @@ function ChatMessageView({ message }: { message: ChatMessage }) {
         </div>
       </div>
     )
-  }
-
-  if (!message.response) {
-    return null
   }
 
   const { recruitment_requirements, club_context, candidate_shortlist, decision_report } = message.response
@@ -323,6 +502,17 @@ function ChatMessageView({ message }: { message: ChatMessage }) {
       </div>
     </div>
   )
+}
+
+function conversationTitle(conversation: ConversationHistory['conversations'][number]): string {
+  const firstBrief = conversation.messages.find((message) => message.role === 'user')?.text
+  const title = firstBrief?.trim().replace(/\s+/g, ' ')
+  if (!title) return 'Scouting conversation'
+  return title.length > 68 ? `${title.slice(0, 65)}…` : title
+}
+
+function formatConversationDate(value: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
 }
 
 function CandidateCard({
