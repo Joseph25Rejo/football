@@ -1,7 +1,7 @@
 import {
+  Bot,
   CalendarDays,
   ChartNoAxesCombined,
-  GitCompareArrows,
   House,
   Menu,
   Shield,
@@ -12,15 +12,18 @@ import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 const navigation = [
-  { to: '/', label: 'Overview', icon: House, end: true },
+  { to: '/', label: 'AI Assistant', icon: Bot, end: true, prominent: true },
+  { to: '/overview', label: 'Overview', icon: House },
   { to: '/players', label: 'Players', icon: UsersRound },
-  { to: '/compare', label: 'Player comparison', icon: GitCompareArrows },
   { to: '/teams', label: 'Teams', icon: Shield },
+  { to: '/workspace', label: 'Scouting', icon: ChartNoAxesCombined },
   { to: '/matches', label: 'Matches', icon: CalendarDays },
-  { to: '/workspace', label: 'Scouting workspace', icon: ChartNoAxesCombined },
 ]
 
 function currentTitle(pathname: string): string {
+  if (pathname === '/') return 'AI Assistant'
+  if (pathname === '/compare') return 'Player comparison'
+  if (pathname === '/workspace') return 'Scouting'
   if (pathname.startsWith('/players/')) return 'Player profile'
   if (pathname.startsWith('/teams/')) return 'Team profile'
   if (pathname.startsWith('/matches/')) return 'Match detail'
@@ -63,12 +66,14 @@ export function AppLayout() {
           </div>
         </div>
         <nav className="primary-nav" aria-label="Primary navigation">
-          {navigation.map(({ to, label, icon: Icon, end }) => (
+          {navigation.map(({ to, label, icon: Icon, end, prominent }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              className={({ isActive }) =>
+                `nav-link${isActive ? ' active' : ''}${prominent ? ' nav-link-primary' : ''}`
+              }
               onClick={() => setMenuOpen(false)}
             >
               <Icon size={17} strokeWidth={1.8} aria-hidden="true" />

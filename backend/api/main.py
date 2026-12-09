@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import get_cors_origins
 from .exceptions import ApiError
-from .routers import health, matches, overview, players, scouting, teams
+from .routers import agents, health, matches, overview, players, scouting, teams
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ app.add_middleware(
 )
 
 for router in (health.router, overview.router, players.router, teams.router,
-               matches.router, scouting.router):
+    matches.router, scouting.router, agents.router):
     app.include_router(router, prefix="/api/v1")
 
 

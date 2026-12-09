@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import {
+  CartesianGrid,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { formatMetric, numericValue } from '../api/format'
-import { compareTeams, getTeam, getTeamMatches, getTeams } from '../api/teams'
-import type { Team, TeamMatch } from '../api/types'
+import { compareTeams, getTeam, getTeamMatches, getTeams, getTeamStyles } from '../api/teams'
+import type { Team, TeamMatch, TeamStyle } from '../api/types'
 import { Pagination } from '../components/Pagination'
 import { PageHeading } from '../components/PageHeading'
 import { Panel } from '../components/Panel'
@@ -44,6 +53,10 @@ export function TeamProfilePage() {
     },
   )
   const teamOptions = useApiResource('team-profile-options', () => getTeams({ limit: 100 }))
+  const styleResource = useApiResource<{ items: TeamStyle[] }>(
+    'team-profile-style-map',
+    getTeamStyles,
+  )
   const comparisonKey = submittedCompareId
     ? `team-comparison:${teamId}:${submittedCompareId}`
     : null
@@ -63,6 +76,10 @@ export function TeamProfilePage() {
 
   const { team, matches } = resource.data
   const compareTeamsList = comparison.status === 'success' ? comparison.data.teams : []
+  const stylePoints = styleResource.status === 'success'
+    ? styleResource.data.items.filter((style) => style.pc1 !== null && style.pc2 !== null)
+    : []
+  const clusterColors = ['#77a99a', '#c5a96b', '#8aa5ba', '#c17d75', '#a990bc']
 
   return (
     <>
@@ -90,6 +107,77 @@ export function TeamProfilePage() {
         <div className="stat-item"><strong>{formatMetric(team.pass_completion_mean, 'pass_completion_mean')}</strong><span>Pass completion</span></div>
         <div className="stat-item"><strong>{formatMetric(team.ppda_mean, 'ppda_mean')}</strong><span>PPDA</span></div>
       </section>
+      <Panel
+        title="Team style position"
+        description="PCA coordinates from the existing style model; position reflects 28 season-style features"
+        className="team-style-map-panel"
+      >
+        {styleResource.status === 'loading' && <LoadingState label="Loading team style coordinates" />}
+        {styleResource.status === 'error' && <ErrorState message={styleResource.error} />}
+        {styleResource.status === 'success' && stylePoints.length > 0 ? (
+          <>
+            <div className="chart-wrap team-style-map">
+              <ResponsiveContainer width="100%" height="100%">
+                <ScatterChart margin={{ top: 12, right: 18, bottom: 10, left: 0 }}>
+                  <CartesianGrid stroke="#293638" />
+                  <XAxis
+                    type="number"
+                    dataKey="pc1"
+                    name="PC1"
+                    tickLine={false}
+                    axisLine={false}
+                    stroke="#94a29d"
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="pc2"
+                    name="PC2"
+                    tickLine={false}
+                    axisLine={false}
+                    stroke="#94a29d"
+                  />
+                  <Tooltip
+                    cursor={{ stroke: '#40504d', strokeDasharray: '3 3' }}
+                    contentStyle={{
+                      background: '#111719',
+                      border: '1px solid #40504d',
+                      borderRadius: 6,
+                      color: '#eef1ef',
+                    }}
+                    formatter={(value, name) => [Number(value).toFixed(2), String(name)]}
+                    labelFormatter={(_, payload) =>
+                      payload?.[0]?.payload?.team ? String(payload[0].payload.team) : ''
+                    }
+                  />
+                  {Array.from(new Set(stylePoints.map((style) => style.cluster ?? -1))).map((cluster) => (
+                    <Scatter
+                      key={cluster}
+                      name={`Cluster ${cluster}`}
+                      data={stylePoints
+                        .filter((style) => (style.cluster ?? -1) === cluster)
+                        .map((style) => ({
+                          team: style.team,
+                          pc1: style.pc1,
+                          pc2: style.pc2,
+                          selected: style.team_id === team.team_id,
+                        }))}
+                      fill={clusterColors[cluster >= 0 ? cluster % clusterColors.length : 0]}
+                    />
+                  ))}
+                </ScatterChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="chart-caption">
+              PC1 and PC2 are the stored PCA coordinates, not new rankings. Clusters describe season playing styles.
+            </p>
+          </>
+        ) : styleResource.status === 'success' ? (
+          <EmptyState
+            title="PCA coordinates unavailable"
+            description="The team-style endpoint returned no usable PC1 or PC2 values."
+          />
+        ) : null}
+      </Panel>
       <div className="content-grid profile-grid">
         <Panel title="Season metrics" description="Selected team aggregates returned by the team profile endpoint">
           <div className="team-metric-head"><span>Metric</span><span>Value</span><span>League percentile</span><span /></div>

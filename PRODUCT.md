@@ -43,12 +43,13 @@ surface is desktop, with tablet responsiveness.
 
 - The existing FastAPI API provides dataset overview; player and match statistics;
   team season, match, and style data; player comparisons and similarity; club
-  scouting reports; and role-based and team-weakness candidate rankings.
+  scouting reports; role-based and team-weakness candidate rankings; and a
+  Gemini-backed three-agent recruitment workflow.
 - Similarity and ranking outputs must show underlying metrics wherever available
   and must not be presented as predictions or player-quality judgements.
-- The frontend milestone uses only existing analytics. Do not implement or
-  simulate the planned Recruitment Agent, Player Scouting Agent, or Decision
-  Agent.
+- The AI Assistant calls `POST /api/v1/agents/scout`. Its display of recruitment
+  requirements, candidate evidence and rankings must follow the real response;
+  it must not invent agent progress, conversational memory or unsupported data.
 - Do not imply support for shortlist persistence, individual-player narrative
   reports, live data, or predictive analytics; these capabilities are not
   exposed by the API.

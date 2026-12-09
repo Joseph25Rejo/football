@@ -1,5 +1,14 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { formatMetric, roleLabel } from '../api/format'
 import { getPlayer, getPlayerMatches } from '../api/players'
 import type { Player, PlayerMatch } from '../api/types'
@@ -111,6 +120,71 @@ export function PlayerProfilePage() {
           )}
         </Panel>
       </div>
+      {matches.items.length > 1 && (
+        <Panel
+          title="Recent match output"
+          description="Available match-level shots and non-penalty xG for the current page of results"
+          className="player-match-trend"
+        >
+          <div className="chart-wrap player-match-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={[...matches.items].reverse().map((match) => ({
+                  week: match.match_week ?? match.match_id,
+                  shots: match.shots,
+                  npxg: match.npxg,
+                  opponent: match.opponent,
+                }))}
+                margin={{ top: 10, right: 12, bottom: 4, left: -12 }}
+              >
+                <CartesianGrid stroke="#293638" strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="week"
+                  tickLine={false}
+                  axisLine={false}
+                  stroke="#94a29d"
+                  tickFormatter={(week) => `MW ${week}`}
+                />
+                <YAxis tickLine={false} axisLine={false} stroke="#94a29d" />
+                <Tooltip
+                  contentStyle={{
+                    background: '#111719',
+                    border: '1px solid #40504d',
+                    borderRadius: 6,
+                    color: '#eef1ef',
+                  }}
+                  labelFormatter={(_, payload) =>
+                    payload?.[0]?.payload?.opponent
+                      ? `vs ${payload[0].payload.opponent}`
+                      : ''
+                  }
+                />
+                <Line
+                  type="monotone"
+                  dataKey="shots"
+                  name="Shots"
+                  stroke="#77a99a"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: '#77a99a' }}
+                  connectNulls
+                />
+                <Line
+                  type="monotone"
+                  dataKey="npxg"
+                  name="Non-penalty xG"
+                  stroke="#c5a96b"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: '#c5a96b' }}
+                  connectNulls
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="chart-caption">
+            The current match page is ordered backward in time; this chart is descriptive and not a rolling season model.
+          </p>
+        </Panel>
+      )}
       <p className="page-footnote">
         Season metrics come from the player-season endpoint; match rows show the available player-match aggregates.
         <span> A dash means the API returned no value for that metric.</span>

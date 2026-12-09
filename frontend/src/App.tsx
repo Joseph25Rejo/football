@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { LoadingState } from './components/States'
 
+const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((module) => ({ default: module.AIAssistantPage })))
 const OverviewPage = lazy(() => import('./pages/OverviewPage').then((module) => ({ default: module.OverviewPage })))
 const PlayersPage = lazy(() => import('./pages/PlayersPage').then((module) => ({ default: module.PlayersPage })))
 const PlayerProfilePage = lazy(() => import('./pages/PlayerProfilePage').then((module) => ({ default: module.PlayerProfilePage })))
@@ -28,7 +29,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route index element={<Suspense fallback={<LoadingState />}><OverviewPage /></Suspense>} />
+          <Route index element={<Suspense fallback={<LoadingState />}><AIAssistantPage /></Suspense>} />
+          <Route path="overview" element={<Suspense fallback={<LoadingState />}><OverviewPage /></Suspense>} />
           <Route path="players" element={<Suspense fallback={<LoadingState />}><PlayersPage /></Suspense>} />
           <Route path="players/:playerId" element={<Suspense fallback={<LoadingState />}><PlayerProfilePage /></Suspense>} />
           <Route path="compare" element={<Suspense fallback={<LoadingState />}><PlayerComparisonPage /></Suspense>} />

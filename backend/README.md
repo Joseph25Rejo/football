@@ -179,6 +179,106 @@ query orchestration and analytics reuse, and `api/schemas/` for shared response
 types. The analytical implementations remain in `src/`; the API does not replace
 the feature pipeline or persist analytical data.
 
+## Three-agent recruitment workflow
+
+The backend can optionally run three Gemini-powered stages on top of the existing
+deterministic analytics:
+
+1. **Recruitment Agent** converts a natural-language brief into a Pydantic
+   `RecruitmentRequirements` model.
+2. **Scouting Agent** calls existing role, weakness and similarity tools and
+   assembles numerical evidence into a candidate shortlist.
+3. **Decision Agent** compares only the supplied candidate evidence and produces
+   a ranked recruitment report.
+
+The orchestration flow is:
+
+```text
+Recruitment brief
+  -> Recruitment Agent
+  -> Structured requirements
+  -> Scouting Agent
+  -> Existing analytics functions and DuckDB tables
+  -> Evidence-backed shortlist
+  -> Decision Agent
+  -> Ranked scouting report
+```
+
+Numerical scores are never calculated by Gemini. The Recruitment Agent may infer
+missing context, but it must mark assumptions and unavailable values explicitly.
+The Scouting Agent uses `role_targets`, `weakness_targets`, `find_similar`, player
+profiles and team diagnosis from `src/` and `api/services/`. It cannot fabricate
+IDs or numerical values. The Decision Agent can only rank candidates present in
+the deterministic shortlist.
+
+### Gemini setup
+
+Create `backend/.env`:
+
+```dotenv
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.8-flash
+FIP_DB_PATH=data/sample/app.duckdb
+FIP_CORS_ORIGINS=http://localhost:5173
+```
+
+Only `GEMINI_API_KEY` is secret. `.env.example` documents the variables. The API
+key is read only by the backend and is never serialized into API responses or
+sent to the frontend. `GEMINI_MODEL` is optional and defaults to
+`gemini-3.8-flash`.
+
+Install dependencies and start the API:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe -m uvicorn api.main:app --reload
+```
+
+### Agent API
+
+`POST /api/v1/agents/scout`
+
+```json
+{
+  "team_id": 1,
+  "brief": "We need a central midfielder who can progress the ball, defend and operate in a possession-oriented team.",
+  "candidate_limit": 10,
+  "min_minutes": 900
+}
+```
+
+Optional `reference_player_id` enables player-similarity evidence.
+
+The response contains:
+
+- `recruitment_requirements`
+- `club_context`
+- `candidate_shortlist`
+- `decision_report`
+
+The final report remains evidence-based and descriptive. It does not claim a
+player is a guaranteed signing or predict future performance.
+
+### Agent tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q tests/test_agents.py
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\ruff.exe check agents tools api/routers/agents.py api/main.py tests/test_agents.py
+```
+
+### Agent limitations
+
+- Premier League 2015/16 only; results are historical.
+- 344 qualified outfield players and 20 teams.
+- Five broad roles: `CB`, `FB`, `CM`, `AM_W`, `ST`.
+- No goalkeeper role analytics.
+- No current squads, age, wages, transfer value, contract, injury or availability
+  data.
+- Player similarity is profile similarity, not quality or tactical fit.
+- Weakness mappings are analytical suggestions, not causal evidence.
+- Team styles and clusters are descriptive, not team-quality rankings.
+
 ## Methodology and model documentation
 
 | Document | What it covers |

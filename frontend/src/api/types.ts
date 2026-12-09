@@ -167,3 +167,82 @@ export interface TeamReport {
   team: string
   report_markdown: string
 }
+
+export interface RecruitmentRequirements {
+  target_role: PlayerRole | null
+  role_uncertain: boolean
+  desired_characteristics: string[]
+  tactical_requirements: string[]
+  relevant_team_metrics: string[]
+  explicit_requirements: string[]
+  constraints: string[]
+  assumptions: string[]
+  missing_information: string[]
+  ambiguity_notes: string[]
+}
+
+export interface AgentClubContext {
+  team_id: number
+  team: string
+  cluster_label: string | null
+  role_strengths: Record<string, ApiValue>[]
+  weakest_metrics: Record<string, ApiValue>[]
+  report_markdown: string | null
+}
+
+export interface AgentCandidate {
+  player_id: number
+  player_name: string
+  team: string | null
+  role: string | null
+  minutes: number | null
+  candidate_score: number | null
+  similarity_score: number | null
+  coverage: number | null
+  low_minutes: boolean | null
+  strengths: string[]
+  weaknesses_or_tradeoffs: string[]
+  source: string
+  supporting_evidence: Record<string, ApiValue>
+}
+
+export interface AgentShortlist {
+  candidates: AgentCandidate[]
+  data_sources_used: string[]
+  limitations: string[]
+}
+
+export interface CandidateRecommendation {
+  player_id: number
+  player_name: string
+  rank: number
+  reasons: string[]
+  tradeoffs: string[]
+  evidence_strength: 'strong' | 'moderate' | 'weak'
+}
+
+export interface AgentDecisionReport {
+  recruitment_brief_summary: string
+  club_context_summary: string
+  candidate_comparison: string[]
+  ranked_recommendations: CandidateRecommendation[]
+  reasons: string[]
+  tradeoffs_and_risks: string[]
+  data_limitations: string[]
+  final_conclusion: string
+}
+
+export interface ScoutRequest {
+  team_id: number
+  brief: string
+  candidate_limit?: number
+  reference_player_id?: number
+  min_minutes?: number
+}
+
+export interface ScoutResponse {
+  recruitment_requirements: RecruitmentRequirements
+  club_context: AgentClubContext
+  candidate_shortlist: AgentShortlist
+  decision_report: AgentDecisionReport
+}

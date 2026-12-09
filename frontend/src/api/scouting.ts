@@ -1,6 +1,8 @@
 import { apiClient } from './client'
 import type {
   PlayerRole,
+  ScoutRequest,
+  ScoutResponse,
   SimilarPlayer,
   TeamReport,
   TeamStyle,
@@ -57,5 +59,10 @@ export async function getWeaknessCandidates(
     `/scouting/teams/${teamId}/targets/weakness/${encodeURIComponent(metric)}`,
     { params },
   )
+  return data
+}
+
+export async function scoutWithAgents(request: ScoutRequest): Promise<ScoutResponse> {
+  const { data } = await apiClient.post<ScoutResponse>('/agents/scout', request)
   return data
 }
