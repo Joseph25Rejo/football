@@ -1,75 +1,83 @@
-# React + TypeScript + Vite
+# Football Intelligence Platform — Web Interface
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The front end for the Football Intelligence Platform: a desktop-first analytics
+workspace for exploring the historical StatsBomb Premier League 2015/16 dataset,
+comparing players, inspecting team styles, and running the evidence-grounded
+LLM recruitment assistant.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19 + TypeScript
+- Vite 8
+- Tailwind CSS 4
+- React Router 7
+- Recharts for charts
+- Axios for API requests
+- Lucide React for icons
 
-## React Compiler
+## Running locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Start the backend API first, from the backend directory:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --reload
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The API listens on `http://127.0.0.1:8000`. Then, from this directory:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
+
+The development server runs on `http://localhost:5173` by default, which is also
+the backend's default allowed CORS origin.
+
+### API base URL
+
+The client reads `VITE_API_BASE_URL` and falls back to
+`http://127.0.0.1:8000/api/v1`:
+
+```bash
+# .env.local
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+
+## Routes
+
+| Route | Page |
+|---|---|
+| `/` | AI scouting assistant |
+| `/overview` | Dataset overview |
+| `/players` | Player search and filters |
+| `/players/:playerId` | Player profile, percentiles and similar players |
+| `/compare` | Player comparison |
+| `/teams` | Team list |
+| `/teams/:teamId` | Team profile, style, matches and club report |
+| `/matches` | Match list and filters |
+| `/matches/:matchId` | Match detail and lineups |
+| `/workspace` | Scouting workspace: role and weakness targets |
+
+## Behaviour and constraints
+
+- **Historical data only.** The interface states the 2015/16 scope and never
+  implies live or current-season coverage.
+- **Descriptive outputs.** Similarity, ratings and rankings are presented as
+  descriptive analytical indicators, not quality judgements or predictions.
+- **AI assistant.** The assistant calls the backend agent endpoint and renders the
+  real structured response: recruitment requirements, club context, candidate
+  evidence, ranked recommendations, trade-offs and data limitations.
+- **Local conversation history.** Saved scouting conversations live in the
+  browser's `localStorage`; they are not persisted on the server and are not sent
+  to the language model as conversational memory.
+- **No authentication.** This is a local, single-user workspace. The backend API
+  must be configured with an appropriate CORS origin if it is hosted elsewhere.

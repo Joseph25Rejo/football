@@ -11,7 +11,7 @@ similar players survive a change):
 3. **Weight sensitivity** — compare role-specific weights against equal weights, to
    show how much the analytical choices actually drive the output.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/validate_similarity.py
     .venv/Scripts/python scripts/validate_similarity.py --seeds 5 --top 10
 """

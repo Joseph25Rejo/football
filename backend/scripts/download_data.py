@@ -1,6 +1,6 @@
 """Phase 1 ingestion CLI: download the raw StatsBomb layer for the configured dataset.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/download_data.py            # full dataset
     .venv/Scripts/python scripts/download_data.py --limit 5  # quick smoke test
     .venv/Scripts/python scripts/download_data.py --force    # re-download everything

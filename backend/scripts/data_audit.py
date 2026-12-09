@@ -3,7 +3,7 @@
 Answers one question: which competition-season has enough complete matches
 for meaningful player and team comparisons?
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/data_audit.py
 
 Output:

@@ -163,6 +163,48 @@ def test_decision_agent_filters_unknown_candidate_ids():
     assert report.ranked_recommendations == []
 
 
+def test_decision_agent_drops_duplicates_and_renumbers_ranks():
+    gemini = SequenceGemini([
+        DecisionReport(
+            recruitment_brief_summary="Test brief",
+            club_context_summary="Test club",
+            ranked_recommendations=[
+                CandidateRecommendation(
+                    player_id=999, player_name="Invented", rank=1, reasons=["Unknown"]
+                ),
+                CandidateRecommendation(
+                    player_id=7, player_name="Old Name", rank=2, reasons=["First"]
+                ),
+                CandidateRecommendation(
+                    player_id=7, player_name="Old Name", rank=3, reasons=["Duplicate"]
+                ),
+                CandidateRecommendation(
+                    player_id=8, player_name="Another Old Name", rank=4, reasons=["Second"]
+                ),
+            ],
+            final_conclusion="Two valid candidates.",
+        )
+    ])
+    shortlist = ScoutingShortlist(
+        candidates=[
+            CandidateEvidence(player_id=7, player_name="Example", source="role_targets"),
+            CandidateEvidence(player_id=8, player_name="Second", source="role_targets"),
+        ]
+    )
+    report = DecisionAgent(gemini).run(
+        "Test brief",
+        RecruitmentRequirements(target_role="CM"),
+        ClubContext(team_id=1, team="Example FC"),
+        shortlist,
+    )
+    assert [item.player_id for item in report.ranked_recommendations] == [7, 8]
+    assert [item.rank for item in report.ranked_recommendations] == [1, 2]
+    assert [item.player_name for item in report.ranked_recommendations] == [
+        "Example",
+        "Second",
+    ]
+
+
 def test_decision_agent_compacts_weakest_only_in_prompt():
     gemini = SequenceGemini([
         DecisionReport(

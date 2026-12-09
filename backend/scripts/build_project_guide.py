@@ -4,7 +4,7 @@ The guide explains the whole project to someone who has not read the code, namin
 the file behind every claim. It is generated rather than hand-written so it can be
 regenerated when the project changes, instead of quietly going stale.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv\Scripts\python scripts\build_project_guide.py
 
 Two rendering constraints shaped this file:
@@ -202,9 +202,10 @@ def story() -> list:
             ],
             [full * 0.14, full * 0.56, full * 0.30], code_column=2),
         para(
-            "The build stops if any of 15 hard quality checks fails, so the "
-            "finished measurements can never be built from data that breaks "
-            "them.", NOTE),
+            "The build stops if any blocking check among its 15 quality checks "
+            "fails (14 are blocking; the team-minutes reconciliation is a "
+            "warning), so the finished measurements can never be built from data "
+            "that breaks them.", NOTE),
 
         para("2. What was built, phase by phase", H2),
 
@@ -329,6 +330,34 @@ def story() -> list:
             "test run also checks that the committed sample database can be read.",
             NOTE),
 
+        para("Phase 9 - The recruitment assistant", H3),
+        para(
+            "This is a fixed three-stage pipeline, not a swarm of autonomous "
+            "agents. The language model never queries the database and never "
+            "calculates a number."),
+        table(
+            ["Stage", "What it does"],
+            [["Recruitment Agent",
+              "Turns a free-text brief into a validated specification: role, "
+              "desired characteristics, constraints, assumptions and missing "
+              "information"],
+             ["Deterministic analytics",
+              "Retrieves role candidates, weakness candidates and similar players; "
+              "every ID, score, role, team and minute count comes from here"],
+             ["Scouting Agent",
+              "Improves only the wording of strengths and trade-offs; IDs, names "
+              "and numbers are copied from the evidence"],
+             ["Decision Agent",
+              "Writes a ranked report from the supplied evidence only; invented "
+              "IDs are dropped, ranks renumbered and names restored"]],
+            [full * 0.26, full * 0.74], code_column=0),
+        para(
+            "The LLM providers are configurable per stage (Groq and Gemini are "
+            "supported). Structured output is enforced with JSON schemas, and if "
+            "the scouting stage fails, the deterministic shortlist is returned "
+            "unchanged. An empty shortlist skips the decision model entirely, so "
+            "the model is never asked to reason about no evidence.", NOTE),
+
         para("3. How we know it works", H2),
         para(
             "The automated test suite checks the things that are easy to get "
@@ -347,22 +376,24 @@ def story() -> list:
              ["tests/test_team_match.py", "Team measurements, including the set-piece fix"],
              ["tests/test_clustering.py", "Grouping finds groups that really are there"],
              ["tests/test_club_report.py", "Scouting reports retain their expected sections"],
-             ["tests/test_app_data.py", "The sample database and data helpers are usable"]],
+             ["tests/test_app_data.py", "The sample database and data helpers are usable"],
+             ["tests/test_agents.py",
+              "Agent order, JSON schemas, ID filtering, rank and name repair, "
+              "fallback and error handling"]],
             [full * 0.30, full * 0.70], code_column=0),
         para("The pattern worth noticing", H3),
         para(
-            "Four real bugs were found in this project: minutes counting injury "
-            "gaps, aerial duels missing entirely, set pieces defined too loosely, "
-            "and ten player names arriving with doubled apostrophes. None of them "
-            "were found by staring at code - the code ran fine and produced the "
-            "wrong number. Each was caught by asking <b>does this look like "
+            "Four football-data bugs were found in this project: minutes counting "
+            "injury gaps, aerial duels missing entirely, set pieces defined too "
+            "loosely, and ten player names arriving with doubled apostrophes. None "
+            "of them were found by staring at code - the code ran fine and produced "
+            "the wrong number. Each was caught by asking <b>does this look like "
             "football?</b> and then investigating instead of assuming. That habit "
             "is the single most valuable thing here."),
 
         para("4. The commands", H2),
         para("Run these from the project folder. Steps 1 to 5 only need running once."),
-        para('cd "C:\\Users\\user\\Documents\\Claude\\Projects\\'
-             'Football Intelligence platform"', CODE),
+        para('cd "path\\to\\football"', CODE),
         Spacer(1, 4),
         table(
             ["Step", "Command"],
@@ -378,6 +409,8 @@ def story() -> list:
               ".venv\\Scripts\\python scripts\\build_team_clusters.py"],
              ["Ask a similarity question",
               '.venv\\Scripts\\python scripts\\find_similar.py "Kante"'],
+             ["Run the API for the assistant",
+              ".venv\\Scripts\\python -m uvicorn api.main:app --reload"],
              ["Run all the tests", ".venv\\Scripts\\python -m pytest -q"]],
             [full * 0.42, full * 0.58], code_column=1),
 

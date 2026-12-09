@@ -48,7 +48,7 @@ flowchart LR
         RAW --> STG --> CUR --> FEAT --> MODEL
     end
 
-    QC{{"Quality gate<br/>15 hard checks"}} -.blocks.-> CUR
+    QC{{"Quality gate<br/>15 checks · 14 blocking"}} -.blocks.-> CUR
     CFG[/"feature_config.yml<br/>all analytical settings"/] -.reads.-> FEAT
     CFG -.reads.-> MODEL
 ```
@@ -61,6 +61,8 @@ quality check breaks, so the marts can never be built from data that violates th
 pytest + Ruff + GitHub Actions.
 
 ## Quick start
+
+Run these from `backend/`. The first step creates a local virtual environment.
 
 ```bash
 # 1. Create the environment (Python 3.12+)
@@ -186,9 +188,11 @@ deterministic analytics:
 
 1. **Recruitment Agent** converts a natural-language brief into a Pydantic
    `RecruitmentRequirements` model.
-2. **Scouting Agent** calls existing role, weakness and similarity tools and
-   assembles numerical evidence into a candidate shortlist.
-3. **Decision Agent** compares only the supplied candidate evidence and produces
+2. **Deterministic analytics** call the existing role, weakness and similarity
+   tools and assemble the numerical evidence into a candidate shortlist.
+3. **Scouting Agent** improves only the wording of each candidate's strengths and
+   trade-offs; IDs, names, scores, roles, teams and minutes are preserved.
+4. **Decision Agent** compares only the supplied candidate evidence and produces
    a ranked recruitment report.
 
 The orchestration flow is:
@@ -197,19 +201,21 @@ The orchestration flow is:
 Recruitment brief
   -> Recruitment Agent
   -> Structured requirements
-  -> Scouting Agent
-  -> Existing analytics functions and DuckDB tables
+  -> Deterministic analytics functions and DuckDB tables
   -> Evidence-backed shortlist
+  -> Scouting Agent (wording only)
   -> Decision Agent
   -> Ranked scouting report
 ```
 
 Numerical scores are never calculated by the LLM. The Recruitment Agent may infer
 missing context, but it must mark assumptions and unavailable values explicitly.
-The Scouting Agent uses `role_targets`, `weakness_targets`, `find_similar`, player
-profiles and team diagnosis from `src/` and `api/services/`. It cannot fabricate
-IDs or numerical values. The Decision Agent can only rank candidates present in
-the deterministic shortlist.
+The orchestrator calls `role_targets`, `weakness_targets`, `find_similar`, player
+profiles and team diagnosis from `src/` and `api/services/` to build the evidence.
+The Scouting Agent may rewrite only descriptive text, and if it fails the
+deterministic shortlist is returned unchanged. The Decision Agent can only rank
+candidates present in the deterministic shortlist; unknown IDs are dropped, ranks
+renumbered and names restored from the evidence.
 
 ### LLM provider setup
 
@@ -236,10 +242,10 @@ serialized into API responses or sent to the frontend. `.env.example` documents
 the provider and model settings.
 
 The default allocation uses Gemini for the Decision Agent, so install its
-optional SDK dependency:
+optional SDK dependency (run from `backend/`, matching the quick start):
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -e "backend[gemini]"
+.venv\Scripts\python.exe -m pip install -e ".[gemini]"
 ```
 
 Then start the API:

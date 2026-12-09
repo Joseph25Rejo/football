@@ -6,14 +6,16 @@ autocomplete to "I did not read the output", and a reader is entitled to know
 which.
 
 **Tool:** Anthropic's Claude, via Claude Code, across roughly twenty working
-sessions between July and September 2026.
+sessions between July and September 2026. This describes how the codebase was
+built; the shipped application's LLM features are provider-agnostic and use
+Groq and/or Gemini at runtime (see the README).
 
 ## What the AI did
 
 - **Wrote most of the code.** The ingestion, transformation, feature, similarity,
   clustering and application layers were drafted by the assistant from
   specifications given in conversation, then revised against review comments.
-- **Wrote the tests.** All 168 of them, including the regression tests added
+- **Wrote the tests.** All 121 of them, including the regression tests added
   after each bug below.
 - **Wrote the documentation**, including this file, the metric dictionary, the
   methodology, the model and cluster cards and the README.
@@ -34,9 +36,10 @@ sessions between July and September 2026.
   including an action that would have temporarily renamed the local database — an
   environment-variable override was used instead, which turned out to be better
   for deployment too.
-- **The product design.** The search-led home page, the top navigation, the
-  percentile rings, the ring/table toggle and the "special players" idea were all
-  specified by the author; the assistant implemented them.
+- **The product design.** The AI-assistant-first home page, the persistent
+  sidebar navigation, the percentile rings, the ring/table toggle and the
+  "special players" idea were all specified by the author; the assistant
+  implemented them.
 - **When something was good enough to ship.**
 
 ## How the output was verified
@@ -44,9 +47,10 @@ sessions between July and September 2026.
 Nothing here relies on the code looking correct. Four independent checks caught
 things that review did not:
 
-1. **A blocking quality gate.** The staging build runs 15 hard checks — schema,
-   uniqueness, referential integrity, football sanity — and exits non-zero if any
-   fails. The marts cannot be built from data that violates them.
+1. **A blocking quality gate.** The staging build runs 15 quality checks — schema,
+   uniqueness, referential integrity, football sanity — of which 14 are blocking
+   and one (team-minutes reconciliation) is a warning. The build exits non-zero if
+   any blocking check fails. The marts cannot be built from data that violates them.
 2. **Face-validity checks against known football.** Every feature layer was
    spot-checked against the 2015/16 season before being trusted: are the xG
    leaders Agüero, Vardy and Kane; is Kompany top for aerials; is Leicester
@@ -71,7 +75,7 @@ passed review, and was caught by a check rather than by inspection.
 | Aerial duels all zero — `aerial_won` is nested per event type, not top-level | Face check showing every centre-back at 0% aerials | A whole feature was silently absent |
 | Set-piece shot share of 54% — `play_pattern` labels the whole possession, not the shot | Comparison against published benchmarks | Redefined as corner/free-kick within 10s, excluding throw-ins → 25.5%, matching the benchmark |
 | Similarity validation counted a recommendation as "lost" when the player left the candidate pool entirely | Reviewing what the number actually measured | It measured pool shrinkage, not ranking stability, and **understated** the model: 76% → 98% at the 1200-minute threshold |
-| Data coverage displayed as "1%" for every player | A generated screenshot | Streamlit's `%%` appends a sign without scaling |
+| Data coverage displayed as "1%" for every player | A generated screenshot | The original Streamlit prototype's `%%` appended a sign without scaling (the shipped interface is React) |
 | A test asserting a pass starting at x = 95 was a final-third entry | The test failing | The code was right and the test was wrong — a reminder that AI-written tests are not an independent check of AI-written code |
 
 The pattern: **the errors were in the football, not in the Python.** The code ran;

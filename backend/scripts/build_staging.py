@@ -4,7 +4,7 @@ Reads data/raw/, produces four canonical tables as Parquet in data/staging/,
 loads them into a DuckDB database (data/curated.duckdb), and runs the
 data-quality checks. Exits non-zero if any hard check fails.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/build_staging.py
     .venv/Scripts/python scripts/build_staging.py --limit 10   # quick run
 """

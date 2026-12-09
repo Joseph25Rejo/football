@@ -7,6 +7,16 @@ Data, Premier League 2015/16. No new data source, league or season is assumed.
 Claims are marked **[verified]** when I checked them during this review, and
 **[to confirm]** when they depend on something I could not inspect on this machine.
 
+> **Status note (10 December 2026).** This document is a planning snapshot and is
+> retained for its design rationale. Phases 6–10 and 12 below remain future work;
+> the validation and documentation deliverables of Phase 13 are partly complete
+> (methodology, model cards and stability checks exist, while a formal panel review
+> does not). The AI layer described in section 5 and scheduled as Phase 11 has since
+> been implemented as a three-stage, retrieval-grounded workflow using configurable
+> Groq and Gemini providers (not Claude); see the project README, methodology and
+> agent documentation. The Claude-specific model and price table in section 5.3 is
+> therefore a design-time comparison, not the shipped configuration.
+
 ---
 
 ## 1. Summary
@@ -197,7 +207,11 @@ AI needs no new data. It reads what the engine already produces.
 | 6 | **Quality checker** | A second pass that checks a draft against the supplied data | Small, fast |
 | 7 | **Notes synthesis** | Summarises several notes on one player and shows disagreements | Mid |
 
-### 5.3 Models and cost
+### 5.3 Models and cost (historical design comparison)
+The shipped implementation uses configurable Groq and Gemini models
+(`openai/gpt-oss-120b` and `gemini-3.8-flash` by default, overridable per agent);
+the Claude lineup below was the design-time comparison and is retained for context.
+
 Current lineup and base prices **[verified: Claude docs, 27 Nov 2026]**:
 
 | Model | API ID | Input / output per MTok | Use it for |
@@ -280,10 +294,16 @@ Effort: S about 1 to 2 days, M about 1 week, L multiple weeks. Ordered by depend
 - **Gate:** a target goes from long list to recommended, with a scout report and a
   one-page dossier.
 
-### Phase 11: AI layer v1 (M)
+### Phase 11: AI layer v1 (M) — implemented
 - Evaluation harness first, then natural-language search, report narrator, note
   structuring, target rationale.
 - **Gate:** passes the golden set with zero numeric errors.
+- **Implemented as:** the three-stage recruitment workflow (structured brief →
+  deterministic evidence → narrative decision report), with Groq/Gemini providers
+  and identity/number guardrails. Automated tests cover structure, identity
+  preservation, fallback and error handling; a formal golden-set numeric check
+  remains future work. Natural-language player search and note structuring also
+  remain future extensions.
 
 ### Phase 12: Raw-event metrics and assistant (L)
 - Re-download the raw data; add VAEP and xThreat, xPass, a goalkeeper model, and
@@ -302,8 +322,12 @@ Effort: S about 1 to 2 days, M about 1 week, L multiple weeks. Ordered by depend
 1. **Raw data:** are you happy to re-download the 1.2 GB raw layer for Phase 12?
 2. **AI and notes:** may scout notes be sent to an external AI provider, or must AI
    features run only on engine output?
+   *Resolved in the shipped implementation: only engine output (structured shortlists,
+   requirements and club context) is sent; user notes and conversation history are not.*
 3. **Formations:** do you want formation fit included in Phase 12?
 4. **Order:** should AI (Phase 11) move earlier, since it needs only the data we have?
+   *Resolved: the AI layer was implemented after the core analytics and is now the
+   three-stage recruitment workflow described in the project README.*
 
 ---
 

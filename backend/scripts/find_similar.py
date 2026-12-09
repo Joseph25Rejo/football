@@ -1,6 +1,6 @@
 """Phase 4: query the player similarity engine from the command line.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/find_similar.py "Vardy"
     .venv/Scripts/python scripts/find_similar.py "Kante" --top 5 --min-minutes 1500
     .venv/Scripts/python scripts/find_similar.py "Ozil" --explain

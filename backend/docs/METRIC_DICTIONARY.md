@@ -92,15 +92,15 @@ Thresholds and rules:
 |---|---|---|
 | pass_attempts_p90 | Attempted passes | per 90 |
 | pass_completion_pct | Completed / attempted passes | attempted passes (min 100) |
-| forward_pass_share | Passes moving the ball ≥ 5 m toward opponent goal / attempted | attempted passes |
+| forward_pass_share | Completed passes moving the ball ≥ 5 m toward opponent goal / completed passes | completed passes (min 100 attempted) |
 | long_pass_share | Passes ≥ 30 m / attempted | attempted passes |
 | turnovers_p90 | Miscontrols + dispossessions + failed passes under pressure | per 90 |
 
 ### Progression (FB, CM, AM/W)
 | Metric | Definition | Denominator |
 |---|---|---|
-| progressive_passes_p90 | Completed passes advancing the ball ≥ 10 m toward goal (≥ 5 m inside final third) | per 90 |
-| progressive_carries_p90 | Carries advancing the ball ≥ 10 m toward goal (≥ 5 m inside final third) | per 90 |
+| prog_passes_p90 | Completed passes advancing the ball ≥ 10 m toward goal (≥ 5 m inside final third) | per 90 |
+| prog_carries_p90 | Carries advancing the ball ≥ 10 m toward goal (≥ 5 m inside final third) | per 90 |
 | final_third_entries_p90 | Completed passes or carries entering the final third | per 90 |
 | box_entries_p90 | Completed passes or carries entering the penalty area | per 90 |
 
@@ -109,7 +109,7 @@ Thresholds and rules:
 |---|---|---|
 | key_passes_p90 | Passes leading directly to a shot | per 90 |
 | xg_assisted_p90 | Sum of xG of shots assisted | per 90 |
-| crosses_into_box_p90 | Completed crosses received inside the penalty area | per 90 |
+| crosses_box_p90 | Completed crosses received inside the penalty area | per 90 |
 | through_balls_p90 | Completed through balls | per 90 |
 
 ### Shooting (AM/W, ST)
@@ -117,9 +117,9 @@ Thresholds and rules:
 |---|---|---|
 | shots_p90 | Non-penalty shots | per 90 |
 | npxg_p90 | Non-penalty xG (StatsBomb model) | per 90 |
-| box_shot_share | Shots from inside the penalty area / all shots | shots (min 20) |
+| box_shot_share | Non-penalty shots from inside the penalty area / non-penalty shots | shots (min 20) |
 | npxg_per_shot | npxG / non-penalty shots — shot quality | shots (min 20) |
-| goals_minus_xg | Non-penalty goals − npxG (display only, never a similarity feature) | season total |
+| np_goals_minus_npxg | Non-penalty goals − npxG (display only, never a similarity feature) | season total |
 
 ### Defending (CB, FB, CM)
 | Metric | Definition | Denominator |
@@ -261,5 +261,5 @@ possession tagged "From Counter" is by definition a fast direct attack.
 
 - No match-result, scoreline or betting metrics.
 - No transfer-value metrics.
-- `goals_minus_xg` is display-only: finishing over/under-performance is noisy in one
-  season and must not drive similarity.
+- `np_goals_minus_npxg` is display-only: finishing over/under-performance is noisy in
+  one season and must not drive similarity.

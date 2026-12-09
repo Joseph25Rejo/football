@@ -4,7 +4,7 @@ Reads fact_events / fact_lineups / dim_players from data/curated.duckdb, builds
 mart_player_match (raw counts) and mart_player_season (per-90, possession-
 adjusted and percentile features), and writes both back to Parquet and DuckDB.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv/Scripts/python scripts/build_player_features.py
 """
 

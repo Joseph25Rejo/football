@@ -1,8 +1,8 @@
 r"""Phase 8: export a small, committable database for the deployed app.
 
 The full curated database is ~277 MB because it holds 1.3M raw events. The app
-never queries those — it reads the feature marts and the style model, which
-together are under a megabyte. This script copies just those tables into
+never queries those — it reads the feature marts plus the small match and lineup
+tables the match pages need. This script copies just those tables into
 `data/sample/app.duckdb`, which **is** committed so the app can be deployed
 without running the pipeline.
 
@@ -10,7 +10,7 @@ What is published is derived aggregate data (per-90 metrics, percentiles, style
 features) computed by this project, not StatsBomb's raw event data, which stays
 local and gitignored. Attribution requirements still apply — see DATA_SOURCES.md.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv\Scripts\python scripts\build_app_db.py
 """
 

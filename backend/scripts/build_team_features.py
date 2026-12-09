@@ -5,7 +5,7 @@ features per team per match) and mart_team_season (season mean, match-to-match
 standard deviation and league percentile), validates them, and writes both back
 to Parquet and DuckDB.
 
-Usage (from the repo root):
+Usage (from backend/):
     .venv\\Scripts\\python scripts\\build_team_features.py
 """
 

@@ -44,7 +44,8 @@ surface is desktop, with tablet responsiveness.
 - The existing FastAPI API provides dataset overview; player and match statistics;
   team season, match, and style data; player comparisons and similarity; club
   scouting reports; role-based and team-weakness candidate rankings; and a
-  Gemini-backed three-agent recruitment workflow.
+  multi-provider (Groq/Gemini, independently configurable) three-agent
+  recruitment workflow.
 - Similarity and ranking outputs must show underlying metrics wherever available
   and must not be presented as predictions or player-quality judgements.
 - The AI Assistant calls `POST /api/v1/agents/scout`. Its display of recruitment
@@ -60,9 +61,9 @@ surface is desktop, with tablet responsiveness.
 
 - Historical StatsBomb Premier League 2015/16 dataset and existing DuckDB-backed
   API are in `backend/`.
-- The committed sample database contains 380 matches, 344 qualified players,
-  20 teams, and 1,313,773 events; the app database exposes feature marts rather
-  than raw event records.
+- The committed sample database covers 380 matches, 344 qualified players and
+  20 teams, derived from 1,313,773 events; the app database exposes feature
+  marts and dataset counts rather than raw event records.
 - Existing feature engineering, similarity, clustering, and scouting modules
   are the source of analytical results.
 

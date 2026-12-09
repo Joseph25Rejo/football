@@ -210,7 +210,7 @@ measurement.
 - **Changing features or weights** means editing `artifacts/feature_config.yml`
   and re-running `scripts/validate_similarity.py`. If stability drops materially
   below the figures above, the change is suspect.
-- **168 tests** cover the transformations, features and engine; CI runs them plus
+- **121 tests** cover the transformations, features and engine; CI runs them plus
   Ruff on every push.
 
 ## Licence and attribution

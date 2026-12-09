@@ -1,7 +1,13 @@
 import json
 
 from agents.gemini_service import LLMService
-from agents.models import ClubContext, DecisionReport, RecruitmentRequirements, ScoutingShortlist
+from agents.models import (
+    CandidateRecommendation,
+    ClubContext,
+    DecisionReport,
+    RecruitmentRequirements,
+    ScoutingShortlist,
+)
 from agents.prompts.decision import SYSTEM
 
 
@@ -70,21 +76,21 @@ class DecisionAgent:
             request_name="decision_agent",
         )
 
-        report.ranked_recommendations = [
-            recommendation
-            for recommendation in report.ranked_recommendations
-            if recommendation.player_id in allowed
-        ]
-        valid_ids = {recommendation.player_id for recommendation in report.ranked_recommendations}
-        if len(valid_ids) != len(report.ranked_recommendations):
-            report.ranked_recommendations = [
-                recommendation
-                for recommendation in report.ranked_recommendations
-                if recommendation.player_id in valid_ids
-            ]
+        deduped: list[CandidateRecommendation] = []
+        seen: set[int] = set()
+        for recommendation in sorted(
+            report.ranked_recommendations, key=lambda item: item.rank
+        ):
+            if (
+                recommendation.player_id not in allowed
+                or recommendation.player_id in seen
+            ):
+                continue
+            deduped.append(recommendation)
+            seen.add(recommendation.player_id)
 
-        report.ranked_recommendations.sort(key=lambda recommendation: recommendation.rank)
-        for rank, recommendation in enumerate(report.ranked_recommendations, start=1):
+        report.ranked_recommendations = deduped
+        for rank, recommendation in enumerate(deduped, start=1):
             candidate = allowed[recommendation.player_id]
             recommendation.player_name = candidate.player_name
             recommendation.rank = rank
