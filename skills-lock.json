@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "sports-visualization": {
+      "commit": "7cb8627595d454d93e6199a4a0e42dad151db17d",
+      "computedHash": "c7c0ec4630cb09b2646bade79bfb8e161b2cf4c28d5fd4f9e209bbd32d800f14",
+      "skillPath": "skills/sports-visualization/SKILL.md",
+      "source": "WalrusQuant/sports-analytic-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

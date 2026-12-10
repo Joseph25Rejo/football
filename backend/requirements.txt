@@ -1,0 +1,12 @@
+duckdb
+numpy
+pandas
+pyarrow
+pyyaml
+requests
+scikit-learn
+statsbombpy
+fastapi
+uvicorn[standard]
+groq
+python-dotenv
