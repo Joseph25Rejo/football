@@ -278,6 +278,23 @@ a:hover{color:#2e4152}
 .workspace-tab:hover{color:var(--text);background:var(--accent-wash)}
 .workspace-tab.active{color:var(--accent-ink);background:var(--accent)}
 .workspace-panel>.panel{min-height:300px}
+.scouting-desk{display:grid;grid-template-columns:minmax(0,1fr)}
+.scouting-index .page-heading p{max-width:60ch}
+.scouting-desk .workspace-panel{min-width:0}
+@media (min-width:1240px){
+  .scouting-desk{grid-template-columns:minmax(185px,220px) minmax(0,1fr);align-items:start;column-gap:clamp(20px,2vw,36px)}
+  .scouting-index{position:sticky;top:84px}
+  .scouting-index .page-heading h1{font-size:39px;line-height:1}
+  .scouting-index .workspace-tabs{display:grid;gap:3px;padding:12px 0;border:0;border-top:1px solid var(--line-strong);border-radius:0;background:transparent}
+  .scouting-index .workspace-tab{justify-content:flex-start;padding:10px 12px}
+  .scouting-desk .workspace-panel>.panel{min-height:350px;padding:clamp(20px,2vw,32px)}
+  .scouting-desk .panel-heading{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
+  .scouting-desk .panel-heading h2{font-size:26px;letter-spacing:.025em}
+  .scouting-desk .page-footnote{grid-column:2}
+  .scouting-desk .similarity-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .scouting-desk .similarity-form>:first-child{grid-row:auto;grid-column:1/-1}
+  .scouting-desk .similarity-form .picker-results{max-height:165px}
+}
 .workspace-form{align-items:end;gap:13px;display:grid}
 .similarity-form{align-items:start;grid-template-columns:minmax(230px,1.4fr) repeat(3,minmax(135px,.7fr))}
 .similarity-form>:first-child{grid-row:span 2}
