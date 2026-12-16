@@ -79,7 +79,7 @@ export function TeamProfilePage() {
   const stylePoints = styleResource.status === 'success'
     ? styleResource.data.items.filter((style) => style.pc1 !== null && style.pc2 !== null)
     : []
-  const clusterColors = ['#77a99a', '#c5a96b', '#8aa5ba', '#c17d75', '#a990bc']
+  const clusterColors = ['#e89b26', '#b68720', '#42566b', '#7c372f', '#42566b']
 
   return (
     <>
@@ -119,14 +119,14 @@ export function TeamProfilePage() {
             <div className="chart-wrap team-style-map">
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart margin={{ top: 12, right: 18, bottom: 10, left: 0 }}>
-                  <CartesianGrid stroke="#293638" />
+                  <CartesianGrid stroke="#d7dfe8" />
                   <XAxis
                     type="number"
                     dataKey="pc1"
                     name="PC1"
                     tickLine={false}
                     axisLine={false}
-                    stroke="#94a29d"
+                    stroke="#42566b"
                   />
                   <YAxis
                     type="number"
@@ -134,15 +134,15 @@ export function TeamProfilePage() {
                     name="PC2"
                     tickLine={false}
                     axisLine={false}
-                    stroke="#94a29d"
+                    stroke="#42566b"
                   />
                   <Tooltip
-                    cursor={{ stroke: '#40504d', strokeDasharray: '3 3' }}
+                    cursor={{ stroke: '#b3c1d0', strokeDasharray: '3 3' }}
                     contentStyle={{
-                      background: '#111719',
-                      border: '1px solid #40504d',
+                      background: '#e9edf2',
+                      border: '1px solid #b3c1d0',
                       borderRadius: 6,
-                      color: '#eef1ef',
+                      color: '#17222e',
                     }}
                     formatter={(value, name) => [Number(value).toFixed(2), String(name)]}
                     labelFormatter={(_, payload) =>

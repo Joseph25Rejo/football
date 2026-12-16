@@ -1,6 +1,7 @@
 import {
   Bar,
   BarChart,
+  Cell,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -10,6 +11,7 @@ import {
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOverview } from '../api/overview'
+import { styleClusterClass } from '../api/format'
 import { getTeams, getTeamStyles } from '../api/teams'
 import type { OverviewStats, Team, TeamStyle } from '../api/types'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
@@ -100,14 +102,14 @@ export function OverviewPage() {
                     margin={{ top: 4, right: 12, bottom: 4, left: 4 }}
                     barCategoryGap={24}
                   >
-                    <CartesianGrid horizontal={false} stroke="#2b383a" />
+                    <CartesianGrid horizontal={false} stroke="#d7dfe8" />
                     <XAxis
                       type="number"
                       domain={[0, 'dataMax']}
                       allowDecimals={false}
                       tickLine={false}
                       axisLine={false}
-                      stroke="#9eaaa6"
+                      stroke="#42566b"
                     />
                     <YAxis
                       type="category"
@@ -115,25 +117,39 @@ export function OverviewPage() {
                       width={194}
                       tickLine={false}
                       axisLine={false}
-                      stroke="#d7dfdc"
+                      stroke="#17222e"
                     />
                     <Tooltip
-                      cursor={{ fill: '#202b2d' }}
+                      cursor={{ fill: '#ffffff' }}
                       contentStyle={{
-                        background: '#111719',
-                        border: '1px solid #40504d',
+                        background: '#e9edf2',
+                        border: '1px solid #b3c1d0',
                         borderRadius: 4,
-                        color: '#eef1ef',
+                        color: '#17222e',
                       }}
                       formatter={(value) => [`${value} teams`, 'Count']}
                     />
                     <Bar
                       dataKey="count"
                       name="Teams"
-                      fill="#77a99a"
+                      fill="#e89b26"
                       radius={[0, 3, 3, 0]}
                       maxBarSize={22}
-                    />
+                    >
+                      {distribution.map((item, index) => (
+                        <Cell
+                          key={item.label}
+                          fill={[
+                            '#d9820a',
+                            '#42566b',
+                            '#8b3921',
+                            '#458431',
+                            '#5d329f',
+                            '#b68720',
+                          ][index % 6]}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -168,7 +184,9 @@ export function OverviewPage() {
                         </Link>
                       </td>
                       <td>
-                        <span className="style-label">
+                        <span
+                          className={`style-label ${styleClusterClass(styleByTeam.get(team.team_id))}`}
+                        >
                           {styleByTeam.get(team.team_id) ?? 'Not classified'}
                         </span>
                       </td>

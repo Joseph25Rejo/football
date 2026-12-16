@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatMetric } from '../api/format'
+import { formatMetric, styleClusterClass } from '../api/format'
 import { getTeams, getTeamStyles, type TeamListParams } from '../api/teams'
 import type { TeamStyle } from '../api/types'
 import { Pagination } from '../components/Pagination'
@@ -111,7 +111,7 @@ export function TeamsPage() {
                 {teams.data.items.map((team) => (
                   <tr key={team.team_id}>
                     <td><Link className="player-name-link" to={`/teams/${team.team_id}`}><strong>{team.team}</strong></Link></td>
-                    <td><span className="style-label">{styleByTeam.get(team.team_id) ?? 'Not classified'}</span></td>
+                    <td><span className={`style-label ${styleClusterClass(styleByTeam.get(team.team_id))}`}>{styleByTeam.get(team.team_id) ?? 'Not classified'}</span></td>
                     <td className="numeric-cell">{formatMetric(team.matches, 'matches')}</td>
                     <td className="numeric-cell">{formatMetric(team.possession_share_mean, 'possession_share_mean')}</td>
                     <td className="numeric-cell">{formatMetric(team.pass_completion_mean, 'pass_completion_mean')}</td>

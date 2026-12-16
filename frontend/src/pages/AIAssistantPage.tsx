@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowUp,
   Bot,
+  ChevronDown,
   ChevronRight,
   History,
   LoaderCircle,
@@ -14,7 +15,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { getApiErrorMessage } from '../api/client'
-import { roleLabel } from '../api/format'
+import { roleGroupClass, roleLabel } from '../api/format'
 import { scoutWithAgents } from '../api/scouting'
 import { getTeams } from '../api/teams'
 import type { AgentCandidate, CandidateRecommendation } from '../api/types'
@@ -50,6 +51,10 @@ export function AIAssistantPage() {
   const [transientMessages, setTransientMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
   const [historySaved, setHistorySaved] = useState(true)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyQuery, setHistoryQuery] = useState('')
+  const composerRef = useRef<HTMLFormElement>(null)
+  const previousMessageCount = useRef(0)
 
   const activeConversation = history.conversations.find(
     (conversation) => conversation.id === history.activeConversationId,
@@ -63,6 +68,19 @@ export function AIAssistantPage() {
   useEffect(() => {
     setHistorySaved(saveConversationHistory(history))
   }, [history])
+
+  // Bring a freshly arrived answer into view without jumping on first load
+  // of a saved conversation.
+  useEffect(() => {
+    const grew = messages.length > previousMessageCount.current
+    previousMessageCount.current = messages.length
+    if (!grew || previousMessageCount.current <= 1) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    composerRef.current?.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'end',
+    })
+  }, [messages.length])
 
   const submitBrief = async (prompt = brief) => {
     const text = prompt.trim()
@@ -158,6 +176,13 @@ export function AIAssistantPage() {
   const pastConversations = [...history.conversations].sort(
     (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
   )
+  const historyFilter = historyQuery.trim().toLowerCase()
+  const visibleConversations = historyFilter
+    ? pastConversations.filter((conversation) =>
+        `${conversationTitle(conversation)} ${conversation.teamName}`
+          .toLowerCase()
+          .includes(historyFilter))
+    : pastConversations
 
   const startNewConversation = () => {
     setNewTeamId(teamId)
@@ -170,6 +195,7 @@ export function AIAssistantPage() {
     setHistory((current) => ({ ...current, activeConversationId: conversationId }))
     setTransientMessages([])
     setBrief('')
+    setHistoryOpen(false)
   }
 
   const deleteConversation = (conversationId: string) => {
@@ -177,6 +203,7 @@ export function AIAssistantPage() {
       (conversation) => conversation.id === conversationId,
     )
     if (!deleted) return
+    if (!window.confirm(`Delete “${conversationTitle(deleted)}”? This cannot be undone.`)) return
 
     if (history.activeConversationId === conversationId) {
       setNewTeamId(String(deleted.teamId))
@@ -235,13 +262,26 @@ export function AIAssistantPage() {
 
       <section className="ai-history" aria-labelledby="ai-history-title">
         <div className="ai-history-heading">
-          <div className="ai-history-title">
+          <button
+            type="button"
+            className="ai-history-toggle"
+            aria-expanded={historyOpen}
+            aria-controls="ai-history-panel"
+            onClick={() => setHistoryOpen((open) => !open)}
+          >
             <History size={16} aria-hidden="true" />
-            <div>
-              <h2 id="ai-history-title">Past history</h2>
-              <p>{pastConversations.length} saved {pastConversations.length === 1 ? 'conversation' : 'conversations'}</p>
-            </div>
-          </div>
+            <span id="ai-history-title">Past history</span>
+            <span className="ai-history-count">
+              {pastConversations.length === 0
+                ? 'None yet'
+                : `${pastConversations.length} saved`}
+            </span>
+            <ChevronDown
+              size={15}
+              className={historyOpen ? 'ai-history-chevron open' : 'ai-history-chevron'}
+              aria-hidden="true"
+            />
+          </button>
           <div className="ai-history-actions">
             <button
               type="button"
@@ -249,56 +289,78 @@ export function AIAssistantPage() {
               disabled={loading}
               onClick={startNewConversation}
             >
-              <Plus size={14} aria-hidden="true" />
+              <Plus size={15} aria-hidden="true" />
               New conversation
             </button>
-            <button
-              type="button"
-              className="ai-history-action ai-history-clear"
-              disabled={loading || pastConversations.length === 0}
-              onClick={clearHistory}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              Clear history
-            </button>
+            {historyOpen && pastConversations.length > 0 && (
+              <button
+                type="button"
+                className="ai-history-action ai-history-clear"
+                disabled={loading}
+                onClick={clearHistory}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Clear history
+              </button>
+            )}
           </div>
         </div>
-        {pastConversations.length > 0 ? (
-          <ul className="ai-history-list">
-            {pastConversations.map((conversation) => (
-              <li
-                className={conversation.id === history.activeConversationId ? 'active' : ''}
-                key={conversation.id}
-              >
-                <button
-                  type="button"
-                  className="ai-history-open"
-                  aria-pressed={conversation.id === history.activeConversationId}
-                  disabled={loading}
-                  onClick={() => selectConversation(conversation.id)}
-                >
-                  <strong>{conversationTitle(conversation)}</strong>
-                  <span>{conversation.teamName} · {formatConversationDate(conversation.updatedAt)}</span>
-                </button>
-                <button
-                  type="button"
-                  className="icon-button ai-history-delete"
-                  aria-label={`Delete ${conversationTitle(conversation)}`}
-                  disabled={loading}
-                  onClick={() => deleteConversation(conversation.id)}
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="ai-history-empty">Your saved scouting conversations will appear here.</p>
-        )}
-        {!historySaved && (
-          <p className="ai-history-notice" role="status">
-            Conversation history could not be saved in this browser.
-          </p>
+        {historyOpen && (
+          <div className="ai-history-panel" id="ai-history-panel">
+            {pastConversations.length > 5 && (
+              <div className="ai-history-search">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={historyQuery}
+                  placeholder="Search by brief or club…"
+                  aria-label="Search saved conversations"
+                  onChange={(event) => setHistoryQuery(event.target.value)}
+                />
+              </div>
+            )}
+            {visibleConversations.length > 0 ? (
+              <ul className="ai-history-list">
+                {visibleConversations.map((conversation) => (
+                  <li
+                    className={conversation.id === history.activeConversationId ? 'active' : ''}
+                    key={conversation.id}
+                  >
+                    <button
+                      type="button"
+                      className="ai-history-open"
+                      aria-current={conversation.id === history.activeConversationId ? 'true' : undefined}
+                      disabled={loading}
+                      onClick={() => selectConversation(conversation.id)}
+                    >
+                      <strong>{conversationTitle(conversation)}</strong>
+                      <span>{conversation.teamName} · {formatConversationDate(conversation.updatedAt)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button ai-history-delete"
+                      aria-label={`Delete ${conversationTitle(conversation)}`}
+                      disabled={loading}
+                      onClick={() => deleteConversation(conversation.id)}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ai-history-empty">
+                {historyFilter
+                  ? 'No saved conversations match your search.'
+                  : 'Your saved scouting conversations will appear here.'}
+              </p>
+            )}
+            {!historySaved && (
+              <p className="ai-history-notice" role="status">
+                Conversation history could not be saved in this browser.
+              </p>
+            )}
+          </div>
         )}
       </section>
 
@@ -350,6 +412,7 @@ export function AIAssistantPage() {
 
       <form
         className="ai-composer"
+        ref={composerRef}
         onSubmit={(event) => {
           event.preventDefault()
           void submitBrief()
@@ -368,14 +431,18 @@ export function AIAssistantPage() {
             }
           }}
         />
-        <button
-          type="submit"
-          className="ai-send-button"
-          aria-label="Run scouting analysis"
-          disabled={!teamId || !brief.trim() || loading}
-        >
-          {loading ? <LoaderCircle className="spin" size={17} aria-hidden="true" /> : <ArrowUp size={17} aria-hidden="true" />}
-        </button>
+        <div className="ai-composer-footer">
+          <span className="ai-composer-hint">Enter to send · Shift + Enter for a new line</span>
+          <button
+            type="submit"
+            className="ai-send-button"
+            aria-label="Run scouting analysis"
+            disabled={!teamId || !brief.trim() || loading}
+          >
+            {loading ? <LoaderCircle className="spin" size={17} aria-hidden="true" /> : <ArrowUp size={17} aria-hidden="true" />}
+            <span>{loading ? 'Analysing…' : 'Ask'}</span>
+          </button>
+        </div>
       </form>
       <p className="ai-disclaimer">
         Historical analysis only. Similarity and ranking outputs are descriptive, not quality, availability or future-performance predictions.
@@ -442,7 +509,7 @@ function ChatMessageView({ message }: { message: ChatMessage }) {
             {club_context.cluster_label && <p>{club_context.cluster_label}</p>}
             {club_context.weakest_metrics.slice(0, 3).map((metric) => (
               <div className="context-metric" key={String(metric.metric)}>
-                <span>{String(metric.metric).replaceAll('_', ' ')}</span>
+                <span>{humanizeMetric(String(metric.metric))}</span>
                 <strong>{String(metric.rank ?? '—')} / {String(metric.of ?? '—')}</strong>
               </div>
             ))}
@@ -512,7 +579,34 @@ function conversationTitle(conversation: ConversationHistory['conversations'][nu
 }
 
 function formatConversationDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
+  const date = new Date(value)
+  const now = new Date()
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
+  if (daysAgo === 0) return 'Today'
+  if (daysAgo === 1) return 'Yesterday'
+  if (daysAgo > 1 && daysAgo < 7) return `${daysAgo} days ago`
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
+}
+
+function humanizeMetric(name: string): string {
+  return name
+    .replace(/_p90$/, ' (per 90)')
+    .replaceAll('_', ' ')
+    .replace(/\bnp xg\b/i, 'non-penalty xG')
+    .replace(/\bxg\b/i, 'xG')
+    .replace(/\bnpxg\b/i, 'non-penalty xG')
+}
+
+function CandidateMetric({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <span>{label}</span>
+      {value === null
+        ? <strong className="is-empty">—</strong>
+        : <strong>{value}</strong>}
+    </div>
+  )
 }
 
 function CandidateCard({
@@ -535,18 +629,23 @@ function CandidateCard({
       </div>
       <div className="candidate-card-name">
         <strong>{candidate.player_name}</strong>
-        <span>{candidate.team ?? 'Club unavailable'} · {candidate.role ? roleLabel(candidate.role) : 'Role unavailable'}</span>
+        <span>
+          {candidate.team ?? 'Club unavailable'}
+          <span className={`candidate-role-chip ${roleGroupClass(candidate.role)}`}>
+            {candidate.role ? roleLabel(candidate.role) : 'Role unavailable'}
+          </span>
+        </span>
       </div>
       <div className="candidate-card-metrics">
-        <div><span>Candidate score</span><strong>{candidate.candidate_score === null ? '—' : candidate.candidate_score.toFixed(1)}</strong></div>
-        <div><span>Similarity</span><strong>{candidate.similarity_score === null ? '—' : candidate.similarity_score.toFixed(3)}</strong></div>
-        <div><span>Minutes</span><strong>{candidate.minutes === null ? '—' : `${Math.round(candidate.minutes).toLocaleString()}m`}</strong></div>
-        <div><span>Coverage</span><strong>{candidate.coverage === null ? '—' : `${Math.round(candidate.coverage * 100)}%`}</strong></div>
+        <CandidateMetric label="Candidate score" value={candidate.candidate_score === null ? null : candidate.candidate_score.toFixed(1)} />
+        <CandidateMetric label="Similarity" value={candidate.similarity_score === null ? null : candidate.similarity_score.toFixed(3)} />
+        <CandidateMetric label="Minutes" value={candidate.minutes === null ? null : `${Math.round(candidate.minutes).toLocaleString()}m`} />
+        <CandidateMetric label="Coverage" value={candidate.coverage === null ? null : `${Math.round(candidate.coverage * 100)}%`} />
       </div>
       {candidate.strengths.length > 0 && (
         <div className="candidate-card-evidence">
           <span>Supporting evidence</span>
-          <p>{candidate.strengths.join(' · ')}</p>
+          <p>{candidate.strengths.map(humanizeMetric).join(' · ')}</p>
         </div>
       )}
       {recommendation?.reasons && recommendation.reasons.length > 0 && (
