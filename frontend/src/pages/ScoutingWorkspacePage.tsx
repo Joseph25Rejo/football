@@ -119,8 +119,7 @@ export function ScoutingWorkspacePage() {
   }
 
   return (
-    <section className="scouting-desk">
-      <div className="scouting-index">
+    <>
       <PageHeading
         title="Scouting workspace"
         description="Use the existing similarity, ranking, style, and club-report analyses as descriptive evidence."
@@ -140,7 +139,6 @@ export function ScoutingWorkspacePage() {
             <item.icon size={17} aria-hidden="true" />{item.label}
           </button>
         ))}
-      </div>
       </div>
       <div
         id={`workspace-panel-${tab}`}
@@ -184,7 +182,7 @@ export function ScoutingWorkspacePage() {
       <p className="page-footnote">
         All outputs are descriptive. Rankings and similarity scores do not predict performance or guarantee recruitment fit.
       </p>
-    </section>
+    </>
   )
 }
 
