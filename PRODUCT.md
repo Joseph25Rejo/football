@@ -28,10 +28,18 @@ quality, future performance, or match outcomes.
 
 ## Brand Commitment
 
-Use a conventional dark analytics workspace: neutral surfaces, a consistent
-grid, and a restrained teal accent. Prioritize clarity over decorative
-distinctiveness. Hudl is the supplied craft reference only; do not copy its
-branding or imply unsupported features.
+Use the Floodlit Scoreboard world: a night match under floodlights. Deep
+racing-green grounds tinted from one hue family, floodlight-white type, and
+signal amber reserved for primary action, selection, and the figure that
+matters now. Barlow for body text; Barlow Condensed (uppercase, tracked) for
+display, navigation, headings and scoreboard figures. Hairline seams instead
+of shadows; destructive actions isolated by empty space. Bold but
+professional: the world lends colour, type, density and the scoreboard-band
+signature, never the layout or controls, which stay familiar product
+components. Hudl is the supplied craft reference only; do not copy its
+branding or imply unsupported features. (This commitment replaced the earlier
+conventional dark-analytics/teal direction at the owner's request; the full
+system is recorded in DESIGN.md.)
 
 ## Operating Context
 
