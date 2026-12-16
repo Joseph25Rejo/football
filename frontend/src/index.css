@@ -281,6 +281,10 @@ a:hover{color:#2e4152}
 .workspace-form{align-items:end;gap:13px;display:grid}
 .similarity-form{align-items:start;grid-template-columns:minmax(230px,1.4fr) repeat(3,minmax(135px,.7fr))}
 .similarity-form>:first-child{grid-row:span 2}
+.similarity-form .selected-player{min-height:39px;padding:2px 8px;background:var(--panel)}
+.similarity-form .selected-player>span{gap:0;line-height:1.35}
+.similarity-form~.form-actions .button-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.similarity-form~.form-actions .button-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
 .similarity-form .checkbox-field{grid-column:span 3}
 .checkbox-field{color:#2e4152;align-items:center;gap:8px;font-size:11px;display:flex}
 .checkbox-field input{width:15px;height:15px;accent-color:var(--accent)}

@@ -31,21 +31,24 @@ export function PlayerPicker({
 
   if (value) {
     return (
-      <div className="selected-player">
-        <span>
-          <strong>{value.player_name}</strong>
-          <small>{value.team ?? 'Team unavailable'} · {value.role}</small>
-        </span>
-        {onClear && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={`Remove ${value.player_name}`}
-            onClick={onClear}
-          >
-            <X size={15} aria-hidden="true" />
-          </button>
-        )}
+      <div className="field-label" role="group" aria-label={label}>
+        <span>{label}</span>
+        <div className="selected-player">
+          <span>
+            <strong>{value.player_name}</strong>
+            <small>{value.team ?? 'Team unavailable'} · {value.role}</small>
+          </span>
+          {onClear && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Remove ${value.player_name}`}
+              onClick={onClear}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
     )
   }
