@@ -137,21 +137,21 @@ export function PlayerProfilePage() {
                 }))}
                 margin={{ top: 10, right: 12, bottom: 4, left: -12 }}
               >
-                <CartesianGrid stroke="#293638" strokeDasharray="3 3" />
+                <CartesianGrid stroke="#d7dfe8" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="week"
                   tickLine={false}
                   axisLine={false}
-                  stroke="#94a29d"
+                  stroke="#42566b"
                   tickFormatter={(week) => `MW ${week}`}
                 />
-                <YAxis tickLine={false} axisLine={false} stroke="#94a29d" />
+                <YAxis tickLine={false} axisLine={false} stroke="#42566b" />
                 <Tooltip
                   contentStyle={{
-                    background: '#111719',
-                    border: '1px solid #40504d',
+                    background: '#e9edf2',
+                    border: '1px solid #b3c1d0',
                     borderRadius: 6,
-                    color: '#eef1ef',
+                    color: '#17222e',
                   }}
                   labelFormatter={(_, payload) =>
                     payload?.[0]?.payload?.opponent
@@ -163,18 +163,18 @@ export function PlayerProfilePage() {
                   type="monotone"
                   dataKey="shots"
                   name="Shots"
-                  stroke="#77a99a"
+                  stroke="#e89b26"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#77a99a' }}
+                  dot={{ r: 3, fill: '#e89b26' }}
                   connectNulls
                 />
                 <Line
                   type="monotone"
                   dataKey="npxg"
                   name="Non-penalty xG"
-                  stroke="#c5a96b"
+                  stroke="#b68720"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#c5a96b' }}
+                  dot={{ r: 3, fill: '#b68720' }}
                   connectNulls
                 />
               </LineChart>

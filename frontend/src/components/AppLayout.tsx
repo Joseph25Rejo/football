@@ -4,12 +4,14 @@ import {
   ChartNoAxesCombined,
   House,
   Menu,
+  Presentation,
+  Search,
   Shield,
   UsersRound,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 const navigation = [
   { to: '/', label: 'AI Assistant', icon: Bot, end: true, prominent: true },
@@ -18,6 +20,14 @@ const navigation = [
   { to: '/teams', label: 'Teams', icon: Shield },
   { to: '/workspace', label: 'Scouting', icon: ChartNoAxesCombined },
   { to: '/matches', label: 'Matches', icon: CalendarDays },
+]
+
+const destinations = [
+  ...navigation,
+  { to: '/compare', label: 'Player comparison', icon: UsersRound },
+  { to: '/workspace?tab=targets', label: 'Candidate rankings', icon: ChartNoAxesCombined },
+  { to: '/workspace?tab=styles', label: 'Team styles', icon: Shield },
+  { to: '/workspace?tab=report', label: 'Club report', icon: ChartNoAxesCombined },
 ]
 
 function currentTitle(pathname: string): string {
@@ -33,9 +43,41 @@ function currentTitle(pathname: string): string {
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const [presenting, setPresenting] = useState(false)
+  const [query, setQuery] = useState('')
+  const switcher = useRef<HTMLDialogElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const results = destinations.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()))
+
+  function openSwitcher() {
+    setQuery('')
+    switcher.current?.showModal()
+    search.current?.focus()
+  }
+
+  function goTo(path: string) {
+    switcher.current?.close()
+    setMenuOpen(false)
+    navigate(path)
+  }
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        if (switcher.current?.open) switcher.current.close()
+        else openSwitcher()
+      } else if (event.key === 'Escape' && !switcher.current?.open) {
+        setPresenting(false)
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${presenting ? ' presentation-view' : ''}`}>
       <button
         className="mobile-menu-toggle"
         type="button"
@@ -96,11 +138,17 @@ export function AppLayout() {
             <span className="topbar-season">Premier League · 2015/16</span>
           </div>
           <div className="topbar-status">
+            <button type="button" className="shell-action" onClick={openSwitcher} aria-label="Find a page" title="Find a page (Ctrl or ⌘ + K)">
+              <Search size={16} /><span>Find a page</span>
+            </button>
+            <button type="button" className="shell-action" aria-pressed={presenting} onClick={() => setPresenting(!presenting)} aria-label="Presentation view" title="Toggle presentation view">
+              <Presentation size={16} /><span>{presenting ? 'Exit presentation' : 'Present'}</span>
+            </button>
             <span className="status-dot" aria-hidden="true" />
             Historical dataset
           </div>
         </header>
-        <main className="page-content" id="main-content">
+        <main key={location.pathname} className="page-content" id="main-content">
           <Outlet />
         </main>
         <footer className="app-footer">
@@ -108,6 +156,36 @@ export function AppLayout() {
           <span>Historical analysis · 2015/16</span>
         </footer>
       </div>
+      <dialog ref={switcher} className="page-switcher" aria-label="Find a page" onClick={(event) => {
+        if (event.target === event.currentTarget) switcher.current?.close()
+      }}>
+        <div className="switcher-search">
+          <Search size={20} aria-hidden="true" />
+          <input ref={search} aria-label="Search pages and scouting tools" placeholder="Find a page or scouting tool…" value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && results.length) goTo(results[0].to)
+              if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                switcher.current?.querySelector<HTMLButtonElement>('.switcher-result')?.focus()
+              }
+            }}
+          />
+          <button type="button" className="icon-button" aria-label="Close page search" onClick={() => switcher.current?.close()}><X size={16} /></button>
+        </div>
+        <div className="switcher-list" onKeyDown={(event) => {
+          if (!(event.target instanceof HTMLButtonElement)) return
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            const next = event.key === 'ArrowDown' ? event.target.nextElementSibling : event.target.previousElementSibling
+            if (next instanceof HTMLButtonElement) next.focus()
+            else if (event.key === 'ArrowUp') search.current?.focus()
+          }
+        }}>
+          {results.map(({ to, label, icon: Icon }) => <button className="switcher-result" key={to} type="button" onClick={() => goTo(to)}><Icon size={17} />{label}</button>)}
+          {!results.length && <p>No matching pages. Try “players” or “report”.</p>}
+        </div>
+      </dialog>
     </div>
   )
 }

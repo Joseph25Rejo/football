@@ -131,3 +131,31 @@ export function formatDate(value: string | null): string {
 export function roleLabel(role: string | null | undefined): string {
   return roleOptions.find((option) => option.value === role)?.label ?? role ?? 'Role unavailable'
 }
+
+/** Colour group for a role, following the analysis convention
+ *  (defence blue, midfield green, attacking midfield purple, striker red). */
+export function roleGroupClass(role: string | null | undefined): string {
+  switch (role) {
+    case 'CB':
+    case 'FB':
+      return 'role-def'
+    case 'AM_W':
+      return 'role-amw'
+    case 'ST':
+      return 'role-st'
+    case 'CM':
+      return 'role-mid'
+    default:
+      return 'role-mid'
+  }
+}
+
+/** Colour group for a team-style cluster label, keyed on its defining trait. */
+export function styleClusterClass(label: string | null | undefined): string {
+  const text = (label ?? '').toLowerCase()
+  if (text.includes('possession')) return 'style-possession'
+  if (text.includes('direct')) return 'style-direct'
+  if (text.includes('deep')) return 'style-deep'
+  if (text.includes('press')) return 'style-pressing'
+  return 'style-other'
+}

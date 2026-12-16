@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatMetric, roleLabel, roleOptions } from '../api/format'
+import { formatMetric, roleGroupClass, roleLabel, roleOptions } from '../api/format'
 import { getPlayers, type PlayerListParams } from '../api/players'
 import { getTeams } from '../api/teams'
 import type { Player, PlayerRole } from '../api/types'
@@ -156,7 +156,7 @@ export function PlayersPage() {
                         {player.team ?? '—'}
                       </Link>
                     </td>
-                    <td><span className="role-tag">{roleLabel(player.role)}</span></td>
+                    <td><span className={`role-tag ${roleGroupClass(player.role)}`}>{roleLabel(player.role)}</span></td>
                     <td className="numeric-cell">{formatMetric(player.minutes, 'minutes')}</td>
                     <td className="numeric-cell">{formatMetric(player.matches_played, 'matches_played')}</td>
                     <td className="numeric-cell">{formatMetric(typeof player.pass_attempts_p90 === 'number' ? player.pass_attempts_p90 : null, 'pass_attempts_p90')}</td>

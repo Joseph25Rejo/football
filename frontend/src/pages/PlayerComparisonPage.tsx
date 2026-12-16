@@ -29,7 +29,7 @@ const comparisonMetrics = [
   'padj_pressures_p90',
   'padj_tackles_p90',
 ]
-const palette = ['#77a99a', '#c5a96b', '#8aa5ba', '#c17d75', '#a990bc']
+const palette = ['#e89b26', '#b68720', '#42566b', '#7c372f', '#42566b']
 
 export function PlayerComparisonPage() {
   const [searchParams] = useSearchParams()
@@ -142,13 +142,13 @@ export function PlayerComparisonPage() {
                 <div className="chart-wrap chart-wrap-radar">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={radarData} outerRadius="72%">
-                      <PolarGrid stroke="#34413f" />
-                      <PolarAngleAxis dataKey="metric" stroke="#b6c1bd" tick={{ fontSize: 10 }} />
+                      <PolarGrid stroke="#d7dfe8" />
+                      <PolarAngleAxis dataKey="metric" stroke="#2e4152" tick={{ fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          background: '#111719',
-                          border: '1px solid #40504d',
-                          color: '#eef1ef',
+                          background: '#e9edf2',
+                          border: '1px solid #b3c1d0',
+                          color: '#17222e',
                         }}
                         formatter={(value) => [`${Math.round(Number(value) * 100)}th percentile`, '']}
                       />

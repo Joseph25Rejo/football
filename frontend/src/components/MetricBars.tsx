@@ -20,7 +20,19 @@ export function MetricBars({
           <div className="metric-bar-row" key={key}>
             <span className="metric-bar-label">{metricLabel(metric)}</span>
             <div className="metric-track" aria-hidden="true">
-              <span style={{ width: `${visible * 100}%` }} />
+              <span
+                style={{
+                  width: `${visible * 100}%`,
+                  backgroundColor:
+                    value === null
+                      ? undefined
+                      : visible < 0.4
+                        ? '#8b3921'
+                        : visible < 0.7
+                          ? '#d9820a'
+                          : '#458431',
+                }}
+              />
             </div>
             <span className="metric-bar-value">
               {value === null ? '—' : mode === 'percentile'
