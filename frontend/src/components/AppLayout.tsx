@@ -3,12 +3,9 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   House,
-  Menu,
   Shield,
   UsersRound,
-  X,
 } from 'lucide-react'
-import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 const navigation = [
@@ -31,29 +28,11 @@ function currentTitle(pathname: string): string {
 }
 
 export function AppLayout() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
 
   return (
     <div className="app-shell">
-      <button
-        className="mobile-menu-toggle"
-        type="button"
-        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen((open) => !open)}
-      >
-        {menuOpen ? <X size={20} /> : <Menu size={20} />}
-      </button>
-      {menuOpen && (
-        <button
-          type="button"
-          className="sidebar-backdrop"
-          aria-label="Close navigation"
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-      <aside className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
+      <header className="site-masthead">
         <div className="brand-lockup">
           <div className="brand-mark" aria-hidden="true">
             <span />
@@ -65,29 +44,22 @@ export function AppLayout() {
             <span>SCOUTING PLATFORM</span>
           </div>
         </div>
-        <nav className="primary-nav" aria-label="Primary navigation">
-          {navigation.map(({ to, label, icon: Icon, end, prominent }) => (
+        <nav className="masthead-nav" aria-label="Primary navigation">
+          {navigation.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `nav-link${isActive ? ' active' : ''}${prominent ? ' nav-link-primary' : ''}`
+                `nav-link${isActive ? ' active' : ''}`
               }
-              onClick={() => setMenuOpen(false)}
             >
               <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-context">
-          <span className="context-label">DATASET</span>
-          <strong>Premier League</strong>
-          <span>2015/16 · Historical</span>
-          <span>StatsBomb Open Data</span>
-        </div>
-      </aside>
+      </header>
       <div className="app-main">
         <header className="topbar">
           <div className="topbar-title">
