@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FileText, GitCompareArrows, ListOrdered, ScanLine, type LucideIcon } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatMetric, metricLabel, roleLabel, roleOptions } from '../api/format'
 import { getTeams } from '../api/teams'
@@ -47,11 +48,11 @@ const weaknessMetrics = [
   'pressured_pass_completion',
 ]
 
-const tabs: { id: WorkspaceTab; label: string }[] = [
-  { id: 'similarity', label: 'Player similarity' },
-  { id: 'targets', label: 'Candidate rankings' },
-  { id: 'styles', label: 'Team styles' },
-  { id: 'report', label: 'Club report' },
+const tabs: { id: WorkspaceTab; label: string; icon: LucideIcon }[] = [
+  { id: 'similarity', label: 'Player similarity', icon: GitCompareArrows },
+  { id: 'targets', label: 'Candidate rankings', icon: ListOrdered },
+  { id: 'styles', label: 'Team styles', icon: ScanLine },
+  { id: 'report', label: 'Club report', icon: FileText },
 ]
 
 const tabParam = (value: string | null): WorkspaceTab =>
@@ -135,7 +136,7 @@ export function ScoutingWorkspacePage() {
             key={item.id}
             onClick={() => chooseTab(item.id)}
           >
-            {item.label}
+            <item.icon size={17} aria-hidden="true" />{item.label}
           </button>
         ))}
       </div>

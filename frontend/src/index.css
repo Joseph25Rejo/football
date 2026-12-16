@@ -273,15 +273,15 @@ a:hover{color:#2e4152}
 .lineup-group+.lineup-group{margin-top:18px}
 .lineup-group h4{color:#2e4152;margin:0 0 7px;font-size:11px;font-weight:620}
 .lineup-table{min-width:440px}
-.workspace-tabs{border-bottom:1px solid var(--line);scrollbar-width:thin;gap:5px;margin:22px 0 17px;display:flex;overflow-x:auto}
-.workspace-tab{min-height:42px;color:var(--muted);white-space:nowrap;cursor:pointer;background:0 0;border:0;padding:0 13px;font-size:11px;position:relative}
-.workspace-tab:hover{color:var(--text)}
-.workspace-tab.active{color:#17222e}
-.workspace-tab.active:after{background:var(--accent);content:"";height:2px;position:absolute;bottom:-1px;left:12px;right:12px}
+.workspace-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 16px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel-raised)}
+.workspace-tab{display:flex;flex:1 1 150px;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:6px 12px;border-radius:6px;color:var(--muted);cursor:pointer;font-size:14px;font-weight:600}
+.workspace-tab:hover{color:var(--text);background:var(--accent-wash)}
+.workspace-tab.active{color:var(--accent-ink);background:var(--accent)}
 .workspace-panel>.panel{min-height:300px}
 .workspace-form{align-items:end;gap:13px;display:grid}
-.similarity-form{grid-template-columns:minmax(230px,1.4fr) repeat(3,minmax(135px,.7fr))}
-.similarity-form .picker{grid-row:span 2}
+.similarity-form{align-items:start;grid-template-columns:minmax(230px,1.4fr) repeat(3,minmax(135px,.7fr))}
+.similarity-form>:first-child{grid-row:span 2}
+.similarity-form .checkbox-field{grid-column:span 3}
 .checkbox-field{color:#2e4152;align-items:center;gap:8px;font-size:11px;display:flex}
 .checkbox-field input{width:15px;height:15px;accent-color:var(--accent)}
 .target-form{grid-template-columns:repeat(3,minmax(145px,1fr))}
@@ -488,7 +488,8 @@ body{background:var(--bg)}
 .player-match-chart{height:260px}
 @media (width<=1180px){.page-content,.topbar,.app-footer{padding-left:28px;padding-right:28px}
 .filter-bar,.similarity-form{grid-template-columns:repeat(2,minmax(0,1fr))}
-.similarity-form .picker{grid-row:auto}
+.similarity-form>:first-child{grid-row:auto}
+.similarity-form .checkbox-field{grid-column:1/-1}
 .candidate-row,.similarity-row{grid-template-columns:28px minmax(140px,1fr) minmax(90px,.6fr) minmax(110px,.8fr)}
 .candidate-row .evidence-cell,.similarity-row .evidence-cell{grid-column:2/-1}
 }
